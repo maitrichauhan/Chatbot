@@ -781,6 +781,72 @@
     setAgentChrome(false);
     addNote(KB.ESCALATION.ended(KB.ESCALATION.agent.name));
     setSuggestions(KB.GREETING.chips);
+    renderSurvey();
+  }
+
+  /* --- Post-chat survey ------------------------------------------------------
+     Rendered into the transcript under the closing note, so it reads as the last
+     beat of the conversation that just ended rather than an overlay interrupting
+     the next one. The composer stays live throughout: asking a question is
+     always more important than answering ours. */
+
+  function renderSurvey() {
+    clearSurvey();
+
+    const card = document.createElement('li');
+    card.className = 'chat-survey';
+    card.id = 'chat-survey';
+
+    const title = document.createElement('p');
+    title.className = 'chat-survey-title';
+    title.id = 'chat-survey-title';
+    title.textContent = KB.ESCALATION.survey.title(KB.ESCALATION.agent.name);
+
+    /* A radiogroup, not five loose buttons: they are one question with one
+       answer, and the label names the question for anyone not seeing it. */
+    const row = document.createElement('div');
+    row.className = 'chat-survey-faces';
+    row.setAttribute('role', 'radiogroup');
+    row.setAttribute('aria-labelledby', 'chat-survey-title');
+
+    KB.ESCALATION.survey.options.forEach(function (option) {
+      const face = document.createElement('button');
+      face.className = 'chat-survey-face';
+      face.type = 'button';
+      face.setAttribute('role', 'radio');
+      face.setAttribute('aria-checked', 'false');
+      /* The word is the accessible name; the emoji is decoration beside it. */
+      face.innerHTML = '<span aria-hidden="true">' + option.emoji + '</span>';
+      face.setAttribute('aria-label', option.label);
+      face.title = option.label;
+      face.addEventListener('click', function () { answerSurvey(option); });
+      row.appendChild(face);
+    });
+
+    const skip = document.createElement('button');
+    skip.className = 'btn btn-quiet btn-sm chat-survey-skip';
+    skip.type = 'button';
+    skip.textContent = KB.ESCALATION.survey.skip;
+    skip.addEventListener('click', clearSurvey);
+
+    card.appendChild(title);
+    card.appendChild(row);
+    card.appendChild(skip);
+    log.appendChild(card);
+    setEmpty(false);
+    scrollToLatest();
+  }
+
+  /* Answering replaces the card with a plain note. Leaving five faces on screen
+     with one of them selected invites a second, pointless decision. */
+  function answerSurvey(option) {
+    clearSurvey();
+    addNote(KB.ESCALATION.survey.thanks);
+  }
+
+  function clearSurvey() {
+    const card = document.getElementById('chat-survey');
+    if (card) card.remove();
   }
 
   /* The header identifies who you are talking to and how to leave, so both swap
@@ -815,7 +881,10 @@
      are valid children of one. */
   function addNote(text) {
     const note = document.createElement('li');
-    note.className = 'chat-note';
+    /* Vallejo's Badge, Neutral tone. A session event is a changing system state,
+       which is exactly what Badge is for, so the pill, the fill, the ink and
+       Caption 1 all come from the component rather than being rebuilt here. */
+    note.className = 'chat-note badge badge-neutral';
     note.textContent = text;
     log.appendChild(note);
     setEmpty(false);

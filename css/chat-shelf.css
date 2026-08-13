@@ -363,7 +363,10 @@
 .chat-msg {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  /* 4px put the stamp inside the answer's own line spacing: after a paragraph
+     set at 24px leading it read as one more line of the message rather than a
+     label under it. 8px clears the leading and lets it sit apart. */
+  gap: var(--space-2);
   max-width: 88%;
   animation: chat-msg-in var(--duration-slow) var(--ease-enter);
 }
@@ -494,21 +497,108 @@
   padding-left: 0;
 }
 
+/* --- Post-chat survey ------------------------------------------------------
+   Sits in the transcript under the closing note, quieter than the escalation
+   card: that card asked for a decision with a cost, this one asks a favour and
+   can be walked past. Gray sunken rather than the blue wash for the same reason,
+   since the wash is reserved for the system asking for something.
+   -------------------------------------------------------------------------- */
+
+.chat-survey {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  /* The same wash the escalation offer and the queue use. Blue is already this
+     shelf's signal for "the system is asking you to act", and a survey is that.
+     Gray was wrong twice over: it said "quiet status" for something that wants
+     an answer, and it was the identical value to the status badges, so a card
+     and a one-line badge sat on the same fill with no hierarchy between them. */
+  background: var(--interactive-selected-wash);
+  text-align: center;
+}
+
+.chat-survey-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.chat-survey-faces {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* 44px targets, so the row stays usable on the sheet form where this is most
+   likely to be answered with a thumb. */
+.chat-survey-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-enter),
+    border-color var(--duration-fast) var(--ease-enter),
+    transform var(--duration-fast) var(--ease-enter);
+}
+
+/* Emoji are flat until pointed at. Lifting the hovered face is the only
+   affordance that reads at this size without adding chrome to all five. */
+.chat-survey-face:hover {
+  background: var(--surface-raised);
+  border-color: var(--blue-200);
+  transform: scale(1.08);
+}
+
+.chat-survey-face:active {
+  transform: scale(0.96);
+}
+
+.chat-survey-face:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-survey-face,
+  .chat-survey-face:hover,
+  .chat-survey-face:active {
+    transition: none;
+    transform: none;
+  }
+}
+
 /* --- Status notes ----------------------------------------------------------
    "Connecting you to member support", "Maya joined the chat". Not turns in the
    conversation: centred, quiet, and set apart from both speakers.
    -------------------------------------------------------------------------- */
 
+/* Vallejo's Badge carries the pill, the gray-100 fill, the gray-800 ink and
+   Caption 1 (12/16, 500, +0.18). Only the placement is local: Badge is an
+   inline element meant to sit beside something, and here it is a row of its own
+   in the transcript.
+   Enclosing the event says the system did this, rather than someone saying it.
+   The precedent is WhatsApp and Telegram, which both give service messages a
+   centred pill for the same reason. */
 .chat-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  align-self: center;
+  /* Badge is a fixed 20px. A sentence needs the room a status word does not. */
+  height: auto;
+  min-height: 20px;
+  padding-block: var(--space-0-5);
   margin: 0;
-  padding: var(--space-1) 0;
-  color: var(--text-tertiary);
-  font-size: 12px;
-  line-height: 16px;
   text-align: center;
 }
 
@@ -720,9 +810,11 @@
   gap: var(--space-2);
   align-self: flex-start;
   max-width: 100%;
-  /* Pulls the chips up against the answer they belong to, inside the body's
-     larger inter-turn gap. */
-  margin-top: calc(var(--space-2) - var(--space-4));
+  /* The chips belong to the answer above them, but not that closely: an 8px
+     gap sat them on top of it, and after a status badge it read as crowding.
+     They keep the body's own inter-turn gap and add half a step on top, which
+     separates "here is the answer" from "here is what to ask next". */
+  margin-top: var(--space-2);
 }
 
 .chat-suggestions[hidden] {

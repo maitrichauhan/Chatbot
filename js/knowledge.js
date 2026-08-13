@@ -175,7 +175,10 @@ window.COPART_KB = (function () {
        second centred line under it saying the same thing was just noise. Its
        closing half is `ended` below, matched on the name. */
     received: function (name) {
-      return name + ' has joined and has received all the information you sent.';
+      /* Short enough to sit on one line inside the badge. The full sentence
+         wrapped to two, and a two-line pill reads as a paragraph someone typed
+         rather than a system event. */
+      return name + ' joined and can see your chat';
     },
 
     greeting: function (name) {
@@ -205,6 +208,32 @@ window.COPART_KB = (function () {
     /* The label on the header control. Not a chip: ending a chat is something
        you do to the session, not something you say to the person. */
     ended: function (name) { return 'Chat with ' + name + ' ended'; },
+
+    /* ---- Post-chat survey -------------------------------------------------
+       Asked once, after the agent stretch closes, because that is the thing
+       being rated. Never after a Cogent-only conversation: the member did not
+       agree to a session with anyone, so there is nothing to score.
+
+       Five faces, low to high. Each carries a real label: an emoji is a picture,
+       not an accessible name, and it renders differently on every platform, so
+       the word is what the control actually means and the face is decoration.
+       Skippable, and it never blocks the composer: a survey you cannot leave is
+       a toll gate, not a question. */
+    survey: {
+      /* Named, because "that" made the member work out what was being rated:
+         the agent, Cogent, or the whole session. The name settles it, and it
+         matches the note directly above, which already says whose chat ended. */
+      title: function (name) { return 'How was your chat with ' + name + '?'; },
+      skip: 'No thanks',
+      thanks: 'Thanks, that helps us improve.',
+      options: [
+        { emoji: '\uD83D\uDE1E', label: 'Very poor', value: 1 },
+        { emoji: '\uD83D\uDE41', label: 'Poor', value: 2 },
+        { emoji: '\uD83D\uDE10', label: 'Okay', value: 3 },
+        { emoji: '\uD83D\uDE42', label: 'Good', value: 4 },
+        { emoji: '\uD83D\uDE04', label: 'Very good', value: 5 }
+      ]
+    },
     endLabel: 'End chat'
   };
 
