@@ -161,12 +161,14 @@
 
 /* The avatar's top edge sits on the cap height of the name, not on the line box.
    A line box is taller than the letters in it: at 18/28 the half-leading is
-   3.5px and the ascender clears the cap of a "C" by another 3.7px, so a flush
-   top leaves the circle floating 7px above the letterform it belongs to.
-   7px = (28 - 17 - 4) / 2 + 17 - 13.27, the cap top measured for Inter at 18px.
+   3.1px and the ascender clears the cap of a "C" by another 4.4px, so a flush
+   top leaves the circle floating about 7.5px above the letterform it belongs to.
+   Rounded to 8px, which is the step on the scale rather than a number only this
+   rule knows. The half-pixel it gives up is not visible at this size; a value
+   off the scale is a thing every future edit has to work around.
    Recheck it if the title's size or family changes. */
 .chat-avatar {
-  margin-top: 7px;
+  margin-top: var(--space-2);
 }
 
 /* The controls are not typography and do not follow the cap. They act on the
@@ -212,37 +214,29 @@
   max-height: 100%;
 }
 
-/* Vallejo's modal padding is drawn for a 520px dialog on a page. Inside a 400px
-   panel the same 24px reads as a card with a hole in it, so it steps down to
-   16px and the body tightens to the shelf's own reading size. */
-.chat-confirm-card .modal-header {
-  padding: var(--space-4) var(--space-4) 0;
-}
-
+/* Structure is Vallejo's, untouched: the 20/24/4 header, the 0/24 body and the
+   20/24/24 footer all ship as-is. An earlier version cut them all to 16px on the
+   grounds that Vallejo's modal is "drawn for a 520px dialog", which is not true:
+   .modal-sm is max-width 400px, so the system already sizes a dialog this narrow
+   and its own padding is what it wants at that width.
+   Only type moves, and only to the shelf's ladder. This card is scoped inside
+   the shelf rather than to the viewport, so it reads as part of the panel and
+   takes the panel's two styles: 18/28 for the title, 14/20 for the body, against
+   Vallejo's page-scale 20/28 and 16/24. Both are real Vallejo styles (Body Large
+   and Body Small) and both keep the one-step title-over-body relation the
+   component has. */
 .chat-confirm-card .modal-title {
-  font-size: 17px;
-  line-height: 24px;
+  font-size: 18px;
+  line-height: 28px;
 }
 
 .chat-confirm-card .modal-body {
+  /* Vallejo's modal-body takes flex: 1 1 auto so a long body scrolls inside a
+     full-height dialog. This one is two lines in a card that is already smaller
+     than its container, so it sizes to its content instead of stretching. */
   flex: 0 1 auto;
-  padding: var(--space-2) var(--space-4) 0;
   font-size: 14px;
   line-height: 20px;
-}
-
-/* The pair splits the row evenly, for the same reason the escalation card's
-   does: at 400px two natural-width buttons are one long label away from
-   wrapping, and an even split cannot. */
-.chat-confirm-card .modal-footer {
-  padding: var(--space-4);
-  gap: var(--space-2);
-}
-
-.chat-confirm-card .modal-footer .btn {
-  flex: 1 1 0;
-  min-width: 0;
-  padding-inline: var(--space-2);
 }
 
 .chat-avatar {
@@ -392,8 +386,15 @@
 
 .chat-bubble {
   padding: var(--space-3) var(--space-4);
-  font-size: 15px;
-  line-height: 22px;
+  /* Vallejo Body Small. This was 15/22, which matched nothing in the system:
+     every one of Vallejo's nine 15px rules is a title, and all of them that set
+     a leading set 20, so the 22 was invented outright.
+     Body (16/24) is the other candidate and is too loose here. It is drawn for a
+     full page column; this is a 400px panel, the data-dense case Body Small
+     exists for and the size Vallejo reaches for most. It also leaves the card
+     titles at 16 a step above the messages instead of level with them. */
+  font-size: 14px;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 
@@ -523,9 +524,13 @@
 .chat-survey-title {
   margin: 0;
   color: var(--text-primary);
-  font-size: 15px;
+  /* Body Small at 600, the same size as everything else in the card and as the
+     messages around it. These cards ask something optional; a title set a step
+     above the answers it interrupts oversells the question. Weight, centring and
+     the wash separate it, which on a card this small is separation enough. */
+  font-size: 14px;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 20px;
 }
 
 .chat-survey-faces {
@@ -636,9 +641,13 @@
   gap: var(--space-2);
   margin: 0;
   color: var(--text-primary);
-  font-size: 15px;
+  /* Body Small at 600, the same size as everything else in the card and as the
+     messages around it. These cards ask something optional; a title set a step
+     above the answers it interrupts oversells the question. Weight, centring and
+     the wash separate it, which on a card this small is separation enough. */
+  font-size: 14px;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 20px;
 }
 
 /* Slot two: the wait, in both states, never moving. It is the fixed point the
@@ -680,7 +689,7 @@
 
 /* Waiting keeps the same box. The single remaining button holds the half-row
    width the pair used, centred, so it matches the offer's buttons on every
-   dimension: MD, 40px, radius-lg, 14px, the same inline padding and the same
+   dimension: SM, 32px, radius-lg, 14px, the same inline padding and the same
    160px. Nothing about the control changes across the morph except its label,
    which is the point of one card in two states. A button that resized halfway
    through would read as a different button. */
@@ -708,8 +717,8 @@
 }
 
 .chat-escalate-dots span {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: var(--radius-full);
   background: var(--interactive-primary);
   animation: chat-typing var(--duration-pulse) var(--ease-linear) infinite;
@@ -774,8 +783,8 @@
 }
 
 .chat-typing-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: var(--radius-full);
   background: var(--text-display-muted);
   animation: chat-typing var(--duration-pulse) var(--ease-linear) infinite;

@@ -578,7 +578,7 @@
 
     KB.ESCALATION.offerActions.forEach(function (spec) {
       const btn = document.createElement('button');
-      btn.className = 'btn ' + spec.variant + ' btn-md';
+      btn.className = 'btn ' + spec.variant + ' btn-sm';
       btn.type = 'button';
       btn.dataset.action = spec.action;
       btn.textContent = spec.label;
@@ -748,11 +748,11 @@
       const decline = row.querySelector('[data-action="dismiss"]');
       if (decline) {
         decline.textContent = KB.ESCALATION.cancelLabel;
-        /* Stays MD. It is the same button in the same card, so it keeps the same
+        /* Stays SM. It is the same button in the same card, so it keeps the same
            height, radius and type: a control that resizes mid-morph reads as a
            new control, which is the opposite of what one card in two states is
            for. Only the label and the width change. */
-        decline.className = 'btn btn-secondary btn-md';
+        decline.className = 'btn btn-secondary btn-sm';
         decline.dataset.action = 'cancel';
         decline.replaceWith(decline.cloneNode(true));
         row.querySelector('[data-action="cancel"]').addEventListener('click', cancelQueue);
