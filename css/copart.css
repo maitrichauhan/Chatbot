@@ -140,7 +140,14 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex: none;
+  /* 500 is the width the 1440 spec draws, but the bar does not wrap and between
+     1024 and 1440 there is less room than the spec assumes. Held rigid, the
+     field pushed "Need help?" out of its own group and straight through
+     "USA · EN". The field is the one thing in the bar still usable narrower, so
+     it gives up the difference. The 500 stays a width rather than becoming a
+     flex-basis: a basis is not a definite size, so the bar fell back to sizing
+     the field by its content and the spec width collapsed to 213 at 1440. */
+  flex: 0 1 auto;
   width: 500px;
   min-width: 0;
 }
