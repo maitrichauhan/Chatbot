@@ -143,6 +143,12 @@ window.COPART_KB = (function () {
        button: a number that moves is a number you have to find again. */
     waitLabel: 'Estimated wait: 1–2 min',
 
+    /* What the agent's typing row says. Not a phase like Cogent's, which names
+       the lookup it is doing: a person is composing a sentence and there is only
+       one thing to report. The name is not in it because the header two lines up
+       already carries it, and the screen-reader line supplies it separately. */
+    typingLabel: 'Typing',
+
     /* The offer. Shown when the member asks for a person, or after a repeat miss.
        Buttons rather than chips: this is a commitment with a cost, not one more
        suggestion, and the pair carries the primary/secondary hierarchy that says
@@ -230,32 +236,85 @@ window.COPART_KB = (function () {
        you do to the session, not something you say to the person. */
     ended: function (name) { return 'Chat with ' + name + ' ended'; },
 
-    /* ---- Post-chat survey -------------------------------------------------
-       Asked once, after the agent stretch closes, because that is the thing
+    /* ---- Post-chat wrap-up -------------------------------------------------
+       Shown once, after the agent stretch closes, because that is the thing
        being rated. Never after a Cogent-only conversation: the member did not
        agree to a session with anyone, so there is nothing to score.
 
-       Five faces, low to high. Each carries a real label: an emoji is a picture,
-       not an accessible name, and it renders differently on every platform, so
-       the word is what the control actually means and the face is decoration.
-       Skippable, and it never blocks the composer: a survey you cannot leave is
-       a toll gate, not a question. */
+       Rebuilt from the live Copart end-of-chat screen. Four departures from it,
+       each one a rule this shelf already follows:
+
+       No exclamation mark on the title. The Vallejo writing guide rules them
+       out, and a thank-you does not need one to be warm.
+
+       No red asterisk on the required questions. Vallejo says so in the source,
+       beside .field-optional: "(Optional)" is plain inline text, NEVER a
+       required star. So the optional field is the one that gets marked and the
+       rest are required by default, which is the smaller amount of ink either
+       way, since two of three fields here are required.
+
+       Sentence case throughout, so "RATE YOUR EXPERIENCE" is "Rate your
+       experience".
+
+       The questions are shorter and active. "Are you satisfied with the
+       information provided during the chat session?" is passive, and it says
+       "chat session" to someone already looking at the chat session.
+
+       Five stars, low to high, as in the reference. Vallejo ships no star, so the
+       pair is drawn page-local in index.html to the system's icon conventions
+       rather than added to the vendored sprite: the shelf may extend the system,
+       but it does not edit it.
+       Stars fill cumulatively, which is what the shape means everywhere else:
+       picking the fourth lights four. Each one still carries a word as well as a
+       count, because "4 stars" alone leaves the member deciding whether four is
+       good. The end captions come from the reference and earn their place: they
+       say which end is which without making anyone hover to find out. */
     survey: {
-      /* Named, because "that" made the member work out what was being rated:
-         the agent, Cogent, or the whole session. The name settles it, and it
-         matches the note directly above, which already says whose chat ended. */
-      title: function (name) { return 'How was your chat with ' + name + '?'; },
-      skip: 'No thanks',
-      thanks: 'Thanks, that helps us improve.',
+      title: 'Thanks for chatting with us',
+
+      /* Both fake. No file is written and no mail is sent: see the note in
+         CLAUDE.md. They behave as though they worked, which is how every other
+         stub in this prototype behaves, and the receipt is a status note so
+         nothing claims to be a real delivery in a real inbox. */
+      transcript: {
+        heading: 'Chat transcript',
+        /* Accessible names now, not visible labels: the controls are icon-only,
+           so these are the whole of what a screen reader gets and they have to
+           say what the icon is only implying. */
+        download: 'Download transcript',
+        email: 'Email transcript to me',
+        downloaded: 'Transcript downloaded',
+        emailed: 'Transcript sent to your email'
+      },
+
+      scale: { low: 'Poor', high: 'Outstanding' },
+      questions: [
+        { id: 'information', label: 'Was the information helpful?' },
+        { id: 'agent', label: function (name) { return 'How did ' + name + ' do?'; } }
+      ],
       options: [
-        { emoji: '\uD83D\uDE1E', label: 'Very poor', value: 1 },
-        { emoji: '\uD83D\uDE41', label: 'Poor', value: 2 },
-        { emoji: '\uD83D\uDE10', label: 'Okay', value: 3 },
-        { emoji: '\uD83D\uDE42', label: 'Good', value: 4 },
-        { emoji: '\uD83D\uDE04', label: 'Very good', value: 5 }
-      ]
+        { label: 'Very poor', value: 1 },
+        { label: 'Poor', value: 2 },
+        { label: 'Okay', value: 3 },
+        { label: 'Good', value: 4 },
+        { label: 'Outstanding', value: 5 }
+      ],
+
+      comments: {
+        label: 'Anything else?',
+        optional: '(Optional)',
+        placeholder: 'Tell us more'
+      },
+
+      submit: 'Submit',
+      thanks: 'Thanks, that helps us improve.',
+      closing: 'If you have more questions, ask Cogent any time.'
     },
-    endLabel: 'End chat'
+    endLabel: 'End chat',
+    /* Replaces "End chat" in the header once the chat has ended. Same slot, same
+       button: it is the one control that acts on the session as a whole, and
+       what that means changes with the state the session is in. */
+    newChatLabel: 'Start new chat'
   };
 
   /* Each intent scores against the member's message:

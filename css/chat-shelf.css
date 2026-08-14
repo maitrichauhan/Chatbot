@@ -151,11 +151,11 @@
   display: none;
 }
 
-/* Vallejo centres the header row, which was right when the title was one line.
-   With a subtitle under it the 32px avatar and the controls drift to the middle
-   of a 46px block and stop lining up with the name they belong to. Top aligned,
-   they sit on the name's line where they read as labelling it. */
-.shelf-header {
+/* Vallejo centres the header row, and with one line of title that is right: the
+   32px avatar sits on the middle of the name it belongs to. Only the agent's
+   header carries a second line, and there the centre of a 46px block is no
+   longer the centre of the name, so it switches to top aligned. */
+.shelf-header.has-subtitle {
   align-items: flex-start;
 }
 
@@ -167,15 +167,15 @@
    rule knows. The half-pixel it gives up is not visible at this size; a value
    off the scale is a thing every future edit has to work around.
    Recheck it if the title's size or family changes. */
-.chat-avatar {
+.has-subtitle .chat-avatar {
   margin-top: var(--space-2);
 }
 
 /* The controls are not typography and do not follow the cap. They act on the
    header as a whole, so they centre against the whole of it rather than lining
    up with the first line of a two-line title. */
-.chat-end,
-.icon-btn-close {
+.has-subtitle .chat-end,
+.has-subtitle .icon-btn-close {
   align-self: center;
 }
 
@@ -256,17 +256,26 @@
 
 .chat-avatar {
   flex: none;
-  background: var(--interactive-selected-fill);
+  /* The wash, not blue-100. The mark arrived drawn on #EEF2FC, which is
+     --interactive-selected-wash to within a hair, and its gradient bottoms out
+     at #063598: on the stronger blue-100 the dark end of the mark closed up. */
+  background: var(--interactive-selected-wash);
   color: var(--interactive-primary);
   /* Vallejo sizes .avatar-sm initials at 13px. Nothing in this shelf is 13px,
      and the agent's initial is the one place that text shows. */
   font-size: 12px;
 }
 
+/* No fill: currentColor. CSS beats a presentation attribute, so painting the
+   svg would flatten the mark's own gradient to one solid blue.
+   24px, not the 28 the looser cut of the mark needed. The tighter artwork spans
+   about 80% of its own box, so 28px drew 23px of mark inside a 32px circle and
+   left almost no ground around it. 24px draws 19px, which sits the mark in the
+   circle rather than against its walls. The launcher keeps its own size: it has
+   a 60px circle to fill and no name beside it to sit level with. */
 .chat-avatar svg {
-  width: 20px;
-  height: 20px;
-  fill: currentColor;
+  width: 24px;
+  height: 24px;
 }
 
 /* A person, not a product, the initials avatar takes neutral identity ink
@@ -297,8 +306,16 @@
 }
 
 .chat-empty .empty-state-icon {
-  background: var(--interactive-selected-fill);
+  background: var(--interactive-selected-wash);
   color: var(--interactive-primary);
+}
+
+/* Same reasoning as the avatar: leave the gradient alone, and let the mark fill
+   the round ground rather than sitting small inside it. */
+.chat-empty .empty-state-icon svg {
+  width: 40px;
+  height: 40px;
+  fill: none;
 }
 
 /* The question and what to ask are one thought, so they group rather than sit
@@ -513,92 +530,301 @@
   padding-left: 0;
 }
 
-/* --- Post-chat survey ------------------------------------------------------
-   Sits in the transcript under the closing note, quieter than the escalation
-   card: that card asked for a decision with a cost, this one asks a favour and
-   can be walked past. Gray sunken rather than the blue wash for the same reason,
-   since the wash is reserved for the system asking for something.
+/* --- Wrap-up takeover -------------------------------------------------------
+   Once the chat has ended the panel is the shelf. The turns behind it are
+   hidden rather than removed, and the composer goes with them: there is nothing
+   to say to a conversation that is over, and a live input under a closing
+   screen invites someone to type into a chat nobody is reading.
+   Only what predates the wrap-up is hidden, so the notes that replace the panel
+   on submit stay visible.
    -------------------------------------------------------------------------- */
 
+.chat-shelf.is-wrapup .is-prewrap,
+.chat-shelf.is-wrapup .chat-composer,
+.chat-shelf.is-wrapup .chat-disclaimer,
+/* The day stamp sits above the log rather than in it, so marking the turns did
+   not reach it. It dates a conversation that is no longer on screen. */
+.chat-shelf.is-wrapup .chat-daystamp {
+  display: none;
+}
+
+/* The footer only earns its keep on the sheet, where the actions dock into it.
+   In the popup they scroll with the panel, so an empty sticky bar would be a
+   band of padding across the bottom of a window with no other chrome. */
+.chat-shelf.is-wrapup .chat-footer {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .chat-shelf.is-wrapup .chat-footer {
+    display: flex;
+  }
+}
+
+.chat-wrapup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Undocked, in the popup, they are the end of the form and take the same step
+   off it that the comment took off the question above it.
+   Written against the body's own row gap rather than as a flat 20px: the bar is
+   a flex child of #chat-body, so it is already 16px clear of the log before this
+   rule adds anything. A plain space-5 here measured 36px and put the actions
+   further from the form than the questions are from each other. */
+.chat-wrapup-actions:not(.is-docked) {
+  margin-top: calc(var(--space-5) - var(--space-4));
+}
+
+.chat-wrapup-actions[hidden] {
+  display: none;
+}
+
+/* Full width, stacked. A form's action is the width of the form it completes,
+   and the quiet one under it inherits that so the pair reads as one column
+   rather than a button with something parked beside it. */
+.chat-wrapup-actions .btn {
+  width: 100%;
+}
+
+/* The panel is the only thing in the log now, so it holds the top rather than
+   sitting wherever the last turn left it. */
+.chat-shelf.is-wrapup .chat-log {
+  justify-content: flex-start;
+}
+
+/* --- Post-chat wrap-up -----------------------------------------------------
+   The one place in the shelf with a form in it. Everything with a Vallejo
+   component uses it: .field and .field-label per question, .field-optional on
+   the comment, .textarea, and Buttons at SM like every other card control.
+   Only the star row is local, because a rating scale is not in the system.
+   The live reference is a full-panel takeover; this stays a card, for the same
+   reason the composer stays live: asking a question is always more important
+   than answering ours, and a takeover makes the survey the price of getting
+   back to Cogent.
+   -------------------------------------------------------------------------- */
+
+/* White with a hairline and a lift, not the blue wash. The wash was doing two
+   jobs at once, marking "the system is asking you to act" and separating the
+   card from the transcript, and on a white body it did the second loudly enough
+   to read as a highlight. An edge and a shadow separate a card from what it
+   sits on without tinting it, which is what elevation is for.
+   The blue survives where it means something: the primary button, the lit
+   stars, the links. */
+/* Not a card. It was one while it sat in a live transcript with turns above and
+   below it, which is the case a card is for: an edge and a lift say "this is not
+   one of those". Once the wrap-up became a takeover there was nothing left for
+   it to be separated from, so the border was drawing a boundary against empty
+   space, inside a shelf that is already a card with its own radius and
+   elevation. The escalation card keeps its edges, because that one still
+   interrupts a conversation in progress.
+   What the card was also doing is holding the panel off the shelf's walls, and
+   the body's padding already does that, so the frame comes off and nothing
+   moves.
+
+   No uniform gap either. A single spacing between every child made the panel one
+   flat list, when it is really four groups: the receipt, the transcript errand,
+   two rated questions, and a comment. Each gap below is stated because they are
+   deliberately not equal, and the difference between 6px inside a question and
+   20px between them is what does the grouping. */
 .chat-survey {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  /* The same wash the escalation offer and the queue use. Blue is already this
-     shelf's signal for "the system is asking you to act", and a survey is that.
-     Gray was wrong twice over: it said "quiet status" for something that wants
-     an answer, and it was the identical value to the status badges, so a card
-     and a one-line badge sat on the same fill with no hierarchy between them. */
-  background: var(--interactive-selected-wash);
-  text-align: center;
 }
 
+/* The one part of the panel that reports rather than asks: the chat closed
+   cleanly. Vallejo's check-circle, in the only success hue on the card. */
+.chat-survey-mark {
+  align-self: center;
+  display: flex;
+  /* The tick and the line under it are one statement, so they close up. They
+     had a full 12px between them and read as two separate announcements. */
+  margin-bottom: var(--space-1);
+  color: var(--success-500);
+}
+
+.chat-survey-mark svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+}
+
+/* 18/28, the shelf's third style and the one its own title uses. It was 14/20
+   at 600 against labels at 14/20 at 500, and one weight step at the same size
+   reads as emphasis rather than as hierarchy: the line looked like a slightly
+   firm label instead of the heading of the screen. The size step is what
+   separates them. */
 .chat-survey-title {
   margin: 0;
   color: var(--text-primary);
-  /* Body Small at 600, the same size as everything else in the card and as the
-     messages around it. These cards ask something optional; a title set a step
-     above the answers it interrupts oversells the question. Weight, centring and
-     the wash separate it, which on a card this small is separation enough. */
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 28px;
+  text-align: center;
 }
 
-.chat-survey-faces {
+/* The errand, held off the receipt above it. */
+.chat-survey-transcript {
+  margin-top: var(--space-4);
+}
+
+/* No fill, no border, no padding. It carried all three while the panel was a
+   card and this was a group inside it; once the card came off it was the only
+   enclosed thing on a screen of four flat groups, which is what made it read as
+   pasted on. It is a Field now, the same shape as the questions under it: label,
+   then its control, and the 20px between groups does the separating.
+   What still tells it apart from the questions is the controls themselves.
+   Blue text is an action; stars are an answer. That difference does not need a
+   box drawn around it. */
+
+/* .field-label is drawn for a <label>; as a <p> it keeps the browser margin. */
+.chat-survey-transcript .field-label {
+  margin: 0;
+}
+
+.chat-survey-transcript {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.chat-survey-transcript-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.chat-survey-transcript-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* The 32px button carries 6px of its own air around a 20px glyph, so the
+     right-hand one is pushed back by that much to sit the icon on the panel's
+     edge rather than the hit area on it. */
+  margin-inline-end: calc(var(--space-1-5) * -1);
+}
+
+/* Actions, not a dismissal: Vallejo's icon-btn defaults to tertiary because its
+   first use is a close X. */
+.chat-survey-transcript-btn {
+  color: var(--interactive-primary);
+}
+
+.chat-survey-transcript-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+}
+
+/* 20px between the two questions, against the 6px Vallejo's .field puts between
+   a label and its control. A question, its stars and its two end captions are
+   one thing; the next question is another, and at an even 12px they ran
+   together into one wall of stars. */
+.chat-survey-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+/* The comment is a third group, not a third question, so it takes the same
+   step the questions take from each other. */
+.chat-survey-comment-field {
+  margin-top: var(--space-5);
+}
+
+.chat-survey-submit {
+  margin-top: var(--space-4);
+}
+
+/* --- The star row ---------------------------------------------------------- */
+
+/* Spread, not packed. The captions under the row are held to its two ends, so a
+   left-packed row left "Outstanding" sitting past the fifth star with nothing
+   under it. space-between puts the ends of the scale on the ends of the row,
+   which is the only place the two captions can honestly point at. */
+.chat-survey-stars {
+  display: flex;
+  justify-content: space-between;
   gap: var(--space-1);
 }
 
-/* 44px targets, so the row stays usable on the sheet form where this is most
-   likely to be answered with a thumb. */
-.chat-survey-face {
-  display: inline-flex;
+/* 44px targets, the smallest a finger reliably hits. Five of them plus the gaps
+   fit the card's inner width, so the row starts at the label's left edge rather
+   than centring: a scale reads left to right from where the question ends. */
+.chat-survey-star {
+  display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-full);
-  background: transparent;
-  font-size: 24px;
-  line-height: 1;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-display-muted);
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-enter),
-    border-color var(--duration-fast) var(--ease-enter),
-    transform var(--duration-fast) var(--ease-enter);
+  transition: color var(--duration-fast) var(--ease-standard),
+              transform var(--duration-fast) var(--ease-standard);
 }
 
-/* Emoji are flat until pointed at. Lifting the hovered face is the only
-   affordance that reads at this size without adding chrome to all five. */
-.chat-survey-face:hover {
-  background: var(--surface-raised);
-  border-color: var(--blue-200);
+.chat-survey-star svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  pointer-events: none;
+}
+
+/* Lit stars take the interactive hue rather than a yellow: the shelf has no
+   amber, and inventing one for five icons would be a colour nothing else in
+   the system could be measured against. */
+.chat-survey-star.is-on {
+  color: var(--interactive-primary);
+}
+
+.chat-survey-star.is-preview {
+  color: var(--interactive-primary-hover);
   transform: scale(1.08);
 }
 
-.chat-survey-face:active {
-  transform: scale(0.96);
-}
-
-.chat-survey-face:focus-visible {
+.chat-survey-star:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
+/* Which end is which, without making anyone hover five controls to find out.
+   Held to the ends of the row they caption. */
+.chat-survey-ends {
+  display: flex;
+  justify-content: space-between;
+  /* The 44px targets carry their own air; the captions sit up against the
+     glyphs rather than a full step below them. */
+  margin-top: calc(var(--space-1) * -1);
+  /* Inset by the difference between the 44px target and the 28px icon in it,
+     halved, so each caption lines up with the star it names rather than with
+     the invisible edge of that star's hit area. */
+  padding-inline: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Vallejo's Textarea as shipped, at its own 96px. It was pinned to min-height 0
+   to keep the panel short, which left a two-line slot for the one open question
+   on the screen: a box that small asks for a few words, and the field is there
+   for the things the two ratings cannot say. */
+
+
+
 @media (prefers-reduced-motion: reduce) {
-  .chat-survey-face,
-  .chat-survey-face:hover,
-  .chat-survey-face:active {
+  .chat-survey-star,
+  .chat-survey-star.is-preview {
     transition: none;
     transform: none;
   }
 }
+
 
 /* --- Status notes ----------------------------------------------------------
    "Connecting you to member support", "Maya joined the chat". Not turns in the
@@ -627,7 +853,10 @@
    card so the second reads as a continuation of the first rather than a new
    kind of thing. Vallejo has no live-status surface, and Alert is for messages
    about a thing rather than the thing itself, so this is built from tokens.
-   The selected wash marks both as the system acting, not as a turn.
+   White with a hairline and a lift, matching the wrap-up panel: an edge and a
+   shadow set a card apart from the transcript without tinting it, which is what
+   elevation is for. The blue wash did the separating and the meaning at once,
+   and on a white body the separating part shouted.
    -------------------------------------------------------------------------- */
 
 /* One class for both states now, not two that happen to match. Deciding and
@@ -640,8 +869,10 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  background: var(--interactive-selected-wash);
+  background: var(--surface-raised);
+  box-shadow: var(--elevation-key);
   text-align: center;
   /* Arrives like a turn, because it is part of the conversation. */
   animation: chat-msg-in var(--duration-slow) var(--ease-enter);
@@ -668,9 +899,9 @@
 /* Slot two: the wait, in both states, never moving. It is the fixed point the
    rest of the card turns around during the morph.
    14/20 at text-secondary, not 12/16 at text-tertiary. The wait is the variable
-   the decision turns on, so it is not sub-sub text; and gray-600 on this wash
-   is 5.22:1 where gray-700 is 7.82:1, because the wash costs contrast. The
-   tertiary step is not available on top of it. */
+   the decision turns on, so it is not sub-sub text. The card is white now, so
+   tertiary would clear AA here where it did not on the wash, but the reason for
+   secondary was never only contrast. */
 /* Pulled up to 4px under the title, against the card's 12px gap. The two lines
    are one thought, "here is the offer, here is what it costs", so they need to
    group against the actions rather than float evenly between them. Applies to
@@ -820,6 +1051,24 @@
 @keyframes chat-typing {
   0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
   30%           { opacity: 1;   transform: translateY(-3px); }
+}
+
+/* The AI notice, under the composer rather than beside the name. It qualifies
+   every answer in the panel, not the title, which is where Gemini and ChatGPT
+   put theirs and what the member is looking at when they type. 12/16 tertiary,
+   the shelf's smallest style, because it is a standing caveat and not a thing
+   to read on every turn. Centred on the composer it belongs to. */
+.chat-disclaimer {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.chat-disclaimer[hidden],
+.chat-subtitle[hidden] {
+  display: none;
 }
 
 /* --- Footer: composer ------------------------------------------------------ */

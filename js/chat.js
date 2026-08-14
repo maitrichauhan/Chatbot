@@ -42,6 +42,10 @@
   const daystamp    = document.getElementById('chat-daystamp');
   const shelfTitle  = document.getElementById('chat-shelf-title');
   const subtitle    = document.getElementById('chat-subtitle');
+  const disclaimer  = document.getElementById('chat-disclaimer');
+  const wrapActions = document.getElementById('chat-wrapup-actions');
+  const footer      = shelf.querySelector('.shelf-footer');
+  const shelfHead   = shelf.querySelector('.shelf-header');
   const avatar      = document.querySelector('.chat-avatar');
 
   const backdropRegions = [
@@ -196,16 +200,27 @@
     daystamp.hidden = isEmpty;
   }
 
-  /* Two waits, two signals. Cogent narrates its own, because a machine pause is
-     work the member cannot see and the phase says what is being done. A person
-     does not narrate: Maya is composing a sentence, not fetching an account, and
-     a human turn labelled "Thinking" reads as the bot still holding the line.
-     The dots stay for both. They are the only evidence someone is still there,
-     and that matters more for the person, whose delay is unpredictable, than for
-     Cogent, whose reply is quick and certain. What a person's dots do not get is
-     a caption: dots alone are the convention every support chat uses for a human,
-     and the name is already in the header two lines up. */
+  /* Both waits are labelled, and the label is the difference. Cogent narrates
+     the work, because a machine pause is a lookup the member cannot see and the
+     phase says which one. A person has only one thing to report, so Maya's line
+     is "Typing" and stays "Typing": she is composing a sentence, not fetching an
+     account, and a human turn that claimed to be "Checking records" would be the
+     bot wearing her name.
+     The dots run under both. They are the only evidence someone is still there,
+     which matters more for the person, whose delay is unpredictable, than for
+     Cogent, whose reply is quick and certain.
+     The visible label is aria-hidden and a screen-reader line carries the name
+     beside it. role="status" reads the whole row, so without that the agent's
+     turn would announce "Typing" with no indication of who, and with both
+     exposed it would announce the word twice. */
   function showTyping(role) {
+    /* Clear any row still standing. A member can send again before the last
+       reply lands, and respond() cancels the pending turn but used to leave its
+       indicator behind: two nodes then shared id="chat-typing", and hideTyping's
+       getElementById only ever removed the first, so the other stayed in the
+       transcript for the rest of the session. */
+    hideTyping();
+
     const isAgent = role === 'agent';
     const li = document.createElement('li');
     li.className = 'chat-msg chat-msg-' + (isAgent ? 'agent' : 'bot') + ' chat-typing';
@@ -213,7 +228,9 @@
     li.innerHTML =
       '<div class="chat-bubble">' +
       (isAgent
-        ? '<span class="sr-only">' + KB.ESCALATION.agent.name + ' is typing</span>'
+        ? '<span class="sr-only">' + KB.ESCALATION.agent.name + ' is typing</span>' +
+          '<span class="chat-typing-label" aria-hidden="true">' +
+            KB.ESCALATION.typingLabel + '</span>'
         : '<span class="chat-typing-label">' + KB.THINKING[0] + '</span>') +
       '<span class="chat-typing-dot"></span>' +
       '<span class="chat-typing-dot"></span>' +
@@ -282,7 +299,15 @@
     suggestions.textContent = '';
     suggestions.classList.remove('chat-actions');
 
-    const shown = labels ? labels.slice(0, CHIP_LIMIT) : labels;
+    /* Deduped before capping, not after, or a repeat eats one of the three
+       slots. Eleven question strings in the knowledge base sit on more than one
+       entry ("Can a Pre-bid be retracted?" is on two), so retrieval can return
+       two distinct entries whose chips read identically. Same choke point as the
+       cap, for the same reason: no source has to remember. */
+    const shown = labels
+      ? labels.filter(function (label, i) { return labels.indexOf(label) === i; })
+              .slice(0, CHIP_LIMIT)
+      : labels;
 
     /* Saved with the transcript. Reload used to re-derive these by matching the
        last bot turn against every intent body, which fails for any generated
@@ -819,72 +844,357 @@
   function endAgentChat() {
     window.clearTimeout(pendingReply);
     window.clearTimeout(queueHeartbeat);
+    window.clearTimeout(thinkingTimer);
+    hideTyping();
     mode = 'bot';
     missStreak = 0;
     setAgentChrome(false);
-    addNote(KB.ESCALATION.ended(KB.ESCALATION.agent.name));
-    setSuggestions(KB.GREETING.chips);
+    enterWrapUp();
+  }
+
+  /* --- Wrap-up state ----------------------------------------------------------
+     The panel takes the shelf. Everything the chat was holding goes: the
+     transcript behind it, the chips, and the composer, because there is nothing
+     to say to a chat that has ended and a live composer under a closing screen
+     invites someone to type into a conversation nobody is reading.
+     The turns are hidden rather than deleted. They are still the record of what
+     happened, "Start new chat" is one click away, and rebuilding them from
+     storage to un-hide them would be work to lose information. Marking them is
+     also what lets the panel's own notes stay visible after it is submitted:
+     only what predates the wrap-up is hidden, so the thank-you that replaces it
+     is not. */
+  let wrapUp = false;
+
+  function enterWrapUp() {
+    wrapUp = true;
+    Array.prototype.forEach.call(log.children, function (li) {
+      li.classList.add('is-prewrap');
+    });
+    shelf.classList.add('is-wrapup');
+    setSuggestions(null);
+    /* renderSurvey fills the footer bar, which is where "Start new chat" lives
+       now, so the header control stands down rather than offering it twice. */
+    setSessionControl(null);
     renderSurvey();
   }
 
-  /* --- Post-chat survey ------------------------------------------------------
-     Rendered into the transcript under the closing note, so it reads as the last
-     beat of the conversation that just ended rather than an overlay interrupting
-     the next one. The composer stays live throughout: asking a question is
-     always more important than answering ours. */
+  /* Back to a blank conversation with Cogent. No confirmation: the chat is
+     already over, and the transcript it clears is one the member has just been
+     shown the end of. */
+  function startNewChat() {
+    wrapUp = false;
+    shelf.classList.remove('is-wrapup');
+    wrapActions.innerHTML = '';
+    wrapActions.hidden = true;
+    wrapActions.classList.remove('is-docked');
+    footer.appendChild(wrapActions);
+    clearSurvey();
+    log.innerHTML = '';
+    transcript = [];
+    saveTranscript();
+    mode = 'bot';
+    missStreak = 0;
+    replyIndex = 0;
+    pendingLookup = null;
+    setAgentChrome(false);
+    setEmpty(true);
+    setSuggestions(KB.GREETING.chips);
+    setSessionControl(null);
+    input.focus();
+  }
+
+  /* Where the actions live depends on the form, so this moves the node rather
+     than drawing it twice.
+     On the sheet they dock: a phone shows a slice of a panel this tall, and an
+     action that scrolls off the bottom of a sheet is one the member has to go
+     hunting for. The footer is already sticky, so docking is just a matter of
+     putting them in it.
+     In the popup they scroll with the panel. The desktop shelf is 720px and
+     shows the whole thing at once, so pinning them buys nothing and costs a
+     permanent bar across the bottom of a window that has no other chrome. They
+     read better as the end of the form they complete.
+     Appended to the body after the log rather than into it: the log is an <ol>
+     and only list items belong in one, and sitting outside it means submitting
+     the survey can remove the panel without taking the actions with it. */
+  function placeWrapActions() {
+    if (!wrapUp) return;
+    (isModal() ? footer : body).appendChild(wrapActions);
+    wrapActions.classList.toggle('is-docked', isModal());
+  }
+
+  /* One header control, three states: absent while Cogent is answering, "End
+     chat" while a person is, "Start new chat" once the chat is over. */
+  function setSessionControl(state) {
+    if (!state) {
+      endBtn.hidden = true;
+      return;
+    }
+    endBtn.hidden = false;
+    endBtn.textContent = state === 'new'
+      ? KB.ESCALATION.newChatLabel
+      : KB.ESCALATION.endLabel;
+    endBtn.dataset.state = state;
+  }
+
+  /* --- Post-chat wrap-up -----------------------------------------------------
+     Still an <li> in the transcript, because the transcript is the only scroll
+     region in the shelf and a panel this tall has to scroll. It is the only one
+     left visible: enterWrapUp hides the rest, so it reads as the screen rather
+     than as a card in a conversation.
+     Built from Vallejo's Field, Textarea and Button. The rating rows are the one
+     thing the system has no component for.
+     -------------------------------------------------------------------------- */
+
+  /* One panel, so one counter is enough to keep every id in it unique. Reusing a
+     fixed id would collide if a member ran a second agent chat in one session. */
+  let surveyCount = 0;
 
   function renderSurvey() {
     clearSurvey();
+
+    const S = KB.ESCALATION.survey;
+    const agentName = KB.ESCALATION.agent.name;
+    surveyCount += 1;
+    const uid = 'survey-' + surveyCount;
+    const answers = {};
 
     const card = document.createElement('li');
     card.className = 'chat-survey';
     card.id = 'chat-survey';
 
+    /* Vallejo's check-circle, in the success hue. The reference leads with the
+       same mark, and it is the one piece of the screen that reports rather than
+       asks: the chat closed cleanly. */
+    const mark = document.createElement('span');
+    mark.className = 'chat-survey-mark';
+    mark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<use href="#icon-check-circle"></use></svg>';
+
     const title = document.createElement('p');
     title.className = 'chat-survey-title';
-    title.id = 'chat-survey-title';
-    title.textContent = KB.ESCALATION.survey.title(KB.ESCALATION.agent.name);
+    title.id = uid + '-title';
+    title.textContent = S.title;
 
-    /* A radiogroup, not five loose buttons: they are one question with one
-       answer, and the label names the question for anyone not seeing it. */
-    const row = document.createElement('div');
-    row.className = 'chat-survey-faces';
-    row.setAttribute('role', 'radiogroup');
-    row.setAttribute('aria-labelledby', 'chat-survey-title');
+    /* --- Transcript actions ------------------------------------------------ */
+    /* One row: the label on the left, its two actions on the right. The other
+       three groups stack a label over its control because a star row and a
+       textarea need the full width; two 32px buttons do not, and putting them
+       on the label's line saves a row of height on the tallest screen in the
+       shelf. */
+    const transcriptBox = document.createElement('div');
+    transcriptBox.className = 'chat-survey-transcript';
 
-    KB.ESCALATION.survey.options.forEach(function (option) {
-      const face = document.createElement('button');
-      face.className = 'chat-survey-face';
-      face.type = 'button';
-      face.setAttribute('role', 'radio');
-      face.setAttribute('aria-checked', 'false');
-      /* The word is the accessible name; the emoji is decoration beside it. */
-      face.innerHTML = '<span aria-hidden="true">' + option.emoji + '</span>';
-      face.setAttribute('aria-label', option.label);
-      face.title = option.label;
-      face.addEventListener('click', function () { answerSurvey(option); });
-      row.appendChild(face);
+    /* Vallejo's .field-label, the same style the two questions carry. It heads a
+       group of controls exactly as they do, and at 12/16 secondary it read as a
+       caption on the box rather than a label for what is in it. */
+    const transcriptHeading = document.createElement('p');
+    transcriptHeading.className = 'field-label';
+    transcriptHeading.id = uid + '-transcript';
+    transcriptHeading.textContent = S.transcript.heading;
+
+    const transcriptRow = document.createElement('div');
+    transcriptRow.className = 'chat-survey-transcript-actions';
+    transcriptRow.setAttribute('aria-labelledby', uid + '-transcript');
+
+    [['download', S.transcript.download, S.transcript.downloaded, '#icon-arrow-down'],
+     ['email',    S.transcript.email,    S.transcript.emailed,    '#icon-mail']
+    ].forEach(function (spec) {
+      /* Vallejo's Icon Button, in the interactive hue rather than its tertiary
+         default: that default is drawn for a close X, and these two are actions
+         on the transcript, which is what the blue text said before the labels
+         came off. The name goes in aria-label and title, because an icon with
+         nothing beside it is a picture until something says what it does. */
+      const btn = document.createElement('button');
+      btn.className = 'icon-btn chat-survey-transcript-btn';
+      btn.type = 'button';
+      btn.setAttribute('aria-label', spec[1]);
+      btn.title = spec[1];
+      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="' +
+        spec[3] + '"></use></svg>';
+      btn.addEventListener('click', function () {
+        btn.disabled = true;
+        addNote(spec[2]);
+      });
+      transcriptRow.appendChild(btn);
+    });
+    transcriptBox.appendChild(transcriptHeading);
+    transcriptBox.appendChild(transcriptRow);
+
+    /* --- Ratings ------------------------------------------------------------ */
+    const fields = document.createElement('div');
+    fields.className = 'chat-survey-fields';
+
+    const submit = document.createElement('button');
+
+    S.questions.forEach(function (question, index) {
+      const field = document.createElement('div');
+      field.className = 'field';
+
+      const label = document.createElement('p');
+      label.className = 'field-label';
+      label.id = uid + '-q' + index;
+      label.textContent = typeof question.label === 'function'
+        ? question.label(agentName)
+        : question.label;
+
+      /* A radiogroup, not five loose buttons: one question with one answer. The
+         group takes the question as its name, so a screen reader hears "Was the
+         information helpful? 4 stars, Good" rather than five unlabelled controls
+         in a row. */
+      const row = document.createElement('div');
+      row.className = 'chat-survey-stars';
+      row.setAttribute('role', 'radiogroup');
+      row.setAttribute('aria-labelledby', label.id);
+
+      /* Stars fill cumulatively, which is what the shape means everywhere it is
+         used: picking the fourth lights four, not the fourth alone. paint()
+         drives both the hover preview and the committed value, so the row can
+         never show one and mean the other. */
+      function paint(upTo, isPreview) {
+        Array.prototype.forEach.call(row.children, function (star, i) {
+          const lit = i < upTo;
+          star.classList.toggle('is-on', lit && !isPreview);
+          star.classList.toggle('is-preview', lit && isPreview);
+          /* The <use>, not the <svg> that wraps it: href on the svg is inert. */
+          star.querySelector('use').setAttribute('href', lit ? '#icon-star-filled' : '#icon-star');
+        });
+      }
+
+      S.options.forEach(function (option) {
+        const star = document.createElement('button');
+        star.className = 'chat-survey-star';
+        star.type = 'button';
+        star.setAttribute('role', 'radio');
+        star.setAttribute('aria-checked', 'false');
+        /* A count and a word. "4 stars" alone leaves the member working out
+           whether four is good, and the word alone loses the position. */
+        star.setAttribute('aria-label',
+          (option.value === 1 ? '1 star, ' : option.value + ' stars, ') + option.label);
+        star.title = option.label;
+        star.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+          '<use href="#icon-star"></use></svg>';
+
+        star.addEventListener('mouseenter', function () {
+          if (!answers[question.id]) paint(option.value, true);
+        });
+        star.addEventListener('focus', function () {
+          if (!answers[question.id]) paint(option.value, true);
+        });
+        star.addEventListener('click', function () {
+          answers[question.id] = option.value;
+          Array.prototype.forEach.call(row.children, function (sibling, i) {
+            sibling.setAttribute('aria-checked', i === option.value - 1 ? 'true' : 'false');
+          });
+          paint(option.value, false);
+          submit.disabled = S.questions.some(function (q) { return !answers[q.id]; });
+        });
+        row.appendChild(star);
+      });
+
+      /* Leaving the row unpicked resets it, so a stray hover does not read as a
+         rating the member never gave. Once picked, the committed value holds. */
+      row.addEventListener('mouseleave', function () {
+        paint(answers[question.id] || 0, false);
+      });
+
+      /* Which end is which, without making the member hover five controls to
+         find out. aria-hidden because every star already carries its own word:
+         to a screen reader these two would be a second reading of the same
+         scale. */
+      const ends = document.createElement('div');
+      ends.className = 'chat-survey-ends';
+      ends.setAttribute('aria-hidden', 'true');
+      ends.innerHTML = '<span>' + S.scale.low + '</span><span>' + S.scale.high + '</span>';
+
+      field.appendChild(label);
+      field.appendChild(row);
+      field.appendChild(ends);
+      fields.appendChild(field);
     });
 
-    const skip = document.createElement('button');
-    skip.className = 'btn btn-quiet btn-sm chat-survey-skip';
-    skip.type = 'button';
-    skip.textContent = KB.ESCALATION.survey.skip;
-    skip.addEventListener('click', clearSurvey);
+    /* --- Comments ----------------------------------------------------------- */
+    const commentField = document.createElement('div');
+    commentField.className = 'field chat-survey-comment-field';
 
+    const commentLabel = document.createElement('label');
+    commentLabel.className = 'field-label';
+    commentLabel.setAttribute('for', uid + '-comments');
+    /* "(Optional)" as plain inline text, which is Vallejo's rule and the reason
+       the two required questions carry no asterisk. */
+    commentLabel.innerHTML = S.comments.label +
+      ' <span class="field-optional">' + S.comments.optional + '</span>';
+
+    const comments = document.createElement('textarea');
+    comments.className = 'textarea chat-survey-comments';
+    comments.id = uid + '-comments';
+    comments.rows = 3;
+    comments.maxLength = 300;
+    comments.placeholder = S.comments.placeholder;
+
+    commentField.appendChild(commentLabel);
+    commentField.appendChild(comments);
+
+    /* --- Actions ------------------------------------------------------------
+       In the sticky footer, not at the foot of the panel. The panel is taller
+       than the shelf on a short viewport, and an action that scrolls away is one
+       the member has to go looking for.
+       MD, not the SM the cards use: that rule is about controls sitting inside a
+       card in the transcript, and this is the shelf's own action bar.
+       Submit is disabled until both ratings are in, which is what the
+       reference's required asterisks were doing. A disabled control says the
+       same thing without putting an error in front of someone who has not done
+       anything wrong yet. */
+    submit.className = 'btn btn-primary btn-md';
+    submit.type = 'button';
+    submit.textContent = S.submit;
+    submit.disabled = true;
+    submit.addEventListener('click', function () {
+      answerSurvey(answers, comments.value.trim());
+    });
+
+    /* Quiet, under Submit. Leaving is always available and never the thing being
+       asked for, so it takes the lightest weight the system has and sits after
+       the primary rather than beside it: side by side at equal width, two
+       full-width buttons read as a choice between them. */
+    const newChat = document.createElement('button');
+    newChat.className = 'btn btn-quiet btn-md';
+    newChat.type = 'button';
+    newChat.textContent = KB.ESCALATION.newChatLabel;
+    newChat.addEventListener('click', startNewChat);
+
+    wrapActions.innerHTML = '';
+    wrapActions.appendChild(submit);
+    wrapActions.appendChild(newChat);
+    wrapActions.hidden = false;
+    placeWrapActions();
+
+    card.appendChild(mark);
     card.appendChild(title);
-    card.appendChild(row);
-    card.appendChild(skip);
+    card.appendChild(transcriptBox);
+    card.appendChild(fields);
+    card.appendChild(commentField);
     log.appendChild(card);
     setEmpty(false);
     scrollToLatest();
   }
 
-  /* Answering replaces the card with a plain note. Leaving five faces on screen
-     with one of them selected invites a second, pointless decision. */
-  function answerSurvey(option) {
+  /* Submitting replaces the panel with two plain notes. Leaving a filled-in form
+     on screen invites a second, pointless decision, and the closing line is the
+     part worth keeping in the transcript.
+     The ratings and the comment go nowhere: there is no backend. Logged so the
+     demo can show that the values were captured rather than merely collected. */
+  function answerSurvey(answers, comment) {
     clearSurvey();
+    /* Submit goes, "Start new chat" stays: the panel is answered, and the only
+       thing left to do with a finished chat is leave it. */
+    const stay = wrapActions.querySelector('.btn-quiet');
+    wrapActions.innerHTML = '';
+    if (stay) wrapActions.appendChild(stay);
+    if (window.console && console.info) {
+      console.info('[Cogent] survey', { ratings: answers, comment: comment || null });
+    }
     addNote(KB.ESCALATION.survey.thanks);
+    addNote(KB.ESCALATION.survey.closing);
   }
 
   function clearSurvey() {
@@ -903,13 +1213,33 @@
       /* Storage is a convenience: see saveTranscript. */
     }
     shelfTitle.textContent = isAgent ? agent.name : KB.ASSISTANT.name;
-    subtitle.textContent = isAgent ? agent.role : KB.ASSISTANT.subtitle;
+
+    /* The subtitle is now the agent's role and nothing else. The AI notice moved
+       under the composer, so in Cogent's own mode the slot is empty and the name
+       stands alone. Empty means hidden, not blank: a 16px line of nothing still
+       takes 16px and would leave the title floating off-centre. */
+    subtitle.textContent = isAgent ? agent.role : '';
+    subtitle.hidden = !isAgent;
     subtitle.classList.toggle('chat-subtitle-live', isAgent);
-    endBtn.hidden = !isAgent;
+
+    /* One line centres on the avatar; two align to the first line's cap height.
+       The class carries which case we are in so the CSS does not have to guess. */
+    shelfHead.classList.toggle('has-subtitle', isAgent);
+
+    /* Hidden while a person is answering. "AI responses may be inaccurate" is
+       not true of anything Maya types, and a disclaimer that outlives what it
+       disclaims teaches the member to stop reading it. */
+    disclaimer.textContent = isAgent ? '' : KB.ASSISTANT.subtitle;
+    disclaimer.hidden = isAgent;
+
+    /* The control belongs to setSessionControl, which knows about the wrap-up
+       state as well. Leaving endBtn.hidden here would hide "Start new chat" the
+       moment the agent chrome came off. */
+    if (!wrapUp) setSessionControl(isAgent ? 'end' : null);
     avatar.classList.toggle('chat-avatar-agent', isAgent);
     avatar.innerHTML = isAgent
       ? agent.initials
-      : '<svg viewBox="0 0 24 24"><use href="#icon-chat"></use></svg>';
+      : '<svg viewBox="0 0 1100 1100"><use href="#icon-cogent"></use></svg>';
     input.placeholder = isAgent ? 'Message ' + agent.name : 'Ask a question';
   }
 
@@ -1078,6 +1408,9 @@
      play, and with it whether the page behind should be inert. */
   sheetForm.addEventListener('change', function () {
     if (isOpen) applyModality();
+    /* Rotating mid-survey must not leave the actions docked on a desktop width
+       or floating loose on a phone. */
+    placeWrapActions();
   });
 
   /* --- Open / close -------------------------------------------------------- */
@@ -1193,13 +1526,15 @@
 
   /* A reload mid-handoff must not leave agent turns under Cogent's header. */
   try {
-    if (sessionStorage.getItem(MODE_KEY) === 'agent') {
-      mode = 'agent';
-      setAgentChrome(true);
-    }
+    if (sessionStorage.getItem(MODE_KEY) === 'agent') mode = 'agent';
   } catch (err) {
     /* Storage unavailable: start as Cogent, which is the safe default. */
   }
+
+  /* Run for both modes, not just the agent restore. The header and the notice
+     under the composer are now filled from knowledge.js rather than shipped in
+     the markup, so Cogent's own chrome has to be applied too. */
+  setAgentChrome(mode === 'agent');
 
   if (mode === 'agent') {
     setSuggestions(null);

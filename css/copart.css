@@ -728,9 +728,20 @@ body {
   border: 1px solid transparent;
   border-radius: var(--radius-full);
 
-  background-image: linear-gradient(var(--interactive-primary), var(--interactive-primary-grad-end));
-  box-shadow: var(--elevation-primary-rest);
-  color: var(--text-inverse);
+  /* The launcher wears Cogent's mark, so it takes the ground the mark is drawn
+     on rather than the brand fill it used to carry. A blue gradient circle
+     needed a white glyph, and the mark is a two-stop blue: knocking it out
+     would have thrown away the thing that makes it the logo.
+     The trade is prominence. A wash-coloured circle does not shout on a white
+     page the way a solid blue one did, so it takes a hairline to hold its edge
+     and the overlay shadow, which is the one drawn for a floating surface
+     rather than for a primary button. */
+  background-image: none;
+  background-color: var(--interactive-selected-wash);
+  border-color: var(--blue-200);
+  box-shadow: var(--elevation-overlay);
+  /* Inherited by the close X, which is currentColor. */
+  color: var(--interactive-primary);
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
@@ -741,13 +752,13 @@ body {
 }
 
 .cp-fab:hover {
-  background-image: linear-gradient(var(--interactive-primary-hover), var(--interactive-primary-grad-end));
-  box-shadow: var(--elevation-primary-hover);
+  background-color: var(--interactive-selected-fill);
+  box-shadow: var(--elevation-modal);
 }
 
 .cp-fab:active {
-  background-image: linear-gradient(var(--interactive-primary-active), var(--interactive-primary-active));
-  box-shadow: var(--elevation-primary-pressed);
+  background-color: var(--blue-200);
+  box-shadow: var(--elevation-key-pressed);
 }
 
 .cp-fab:focus-visible {
@@ -760,9 +771,18 @@ body {
   width: 28px;
   height: 28px;
   fill: currentColor;
+  /* fill above is for the close X. The mark carries its own gradient, and a CSS
+     fill beats the presentation attribute that sets it, so it opts out and
+     takes the larger box the artwork's built-in clear space needs. */
   transition:
     opacity var(--duration-normal) var(--ease-enter),
     transform var(--duration-normal) var(--ease-enter);
+}
+
+.cp-fab-mark {
+  width: 40px;
+  height: 40px;
+  fill: none;
 }
 
 .cp-fab-icon-close {

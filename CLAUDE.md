@@ -37,7 +37,9 @@ two places. Do not quietly revert them.
 | **Links are inert** | Prototype: real `<a href>` for semantics and focus, but `chat.js` swallows the click. No `target="_blank"`, and no "opens in a new tab" text, because neither would be true. |
 | **No handoff chip on an answered question** | "Talk to a live agent" appears only where Cogent has *not* answered: first miss, second miss, or an explicit ask. Check all intents if you add one. |
 | **One noun for the people: "live agent"** | Every control and status line in the escalation flow. "member support" is the *department*, in sentences only, never on a button. A name is the *person*, once there is one. The matcher at `knowledge.js` keeps its "agent" phrases: members type them, so Cogent recognises them and never echoes them. |
-| **Nothing on the blue wash is under 14px or below `--text-secondary`** | `--interactive-selected-wash` costs contrast: gray-600 on it is 5.22:1 against 5.75:1 on white, where gray-700 is 7.82:1. The tertiary step is not available on top of the wash. |
+| **Cards in the transcript are white, hairline, `--elevation-key`** | The escalation card and the wrap-up panel. They were on `--interactive-selected-wash`, which did two jobs at once, marking "the system is asking you to act" and separating the card from the transcript, and on a white body the second shouted. An edge and a lift separate without tinting. Blue survives where it means something: the primary button, lit stars, links. The old wash-contrast rule (nothing under 14px or below `--text-secondary` on it) no longer binds, since gray-600 clears AA on white at 5.75:1. |
+| **Vallejo has no star, so the shelf drew one** | `#icon-star` / `#icon-star-filled`, page-local in `index.html` beside the other three, to the system's own icon conventions: 24px box, `currentColor`, 1.5 stroke with round joins for the outline, solid fill for the on state, matching the `icon-heart` pair. `vendor/icons.svg` stays untouched. The shelf may extend the system; it does not edit it. |
+| **No required asterisk, ever** | Vallejo says so in the source, beside `.field-optional`: "(Optional)" is plain inline text, NEVER a required star. So the optional field is the one marked and everything else is required by default. In the wrap-up panel a disabled Submit carries what the reference's red asterisks were carrying. |
 | **At most 3 suggestion chips at once** | `CHIP_LIMIT` in `chat.js` caps every source, so the greeting, the fallbacks and the KB chips are all held to it. Five wrapped onto four rows in the popup and read as a menu rather than a nudge. |
 | **"End chat" is a header control, not a chip** | The chip row is for things the member could *say*; ending a session is not one. It lives in `.shelf-header`, secondary at SM, shown in agent mode only. |
 | **Timestamps show the time only** | No "Cogent ·" / "You ·" prefix. Speaker goes in as `sr-only` text, since bubble shape and side do not reach a screen reader. |
@@ -90,6 +92,10 @@ Say so when it comes up. Do not let these be mistaken for working features.
 - **Document status** is the hardcoded list from the Documents & forms design.
 - **The live agent** is scripted. No backend, no queue, no person. Replies cycle through four lines.
 - **Every link** goes nowhere, on purpose.
+- **Transcript "Download" and "Email it to me"** in the wrap-up panel write no file and
+  send no mail. They disable themselves and post a status note, which is how every other
+  stub here behaves, but nothing lands in a real inbox.
+- **The survey ratings and comment** go to `console.info` and nowhere else.
 - **`PAGES` hrefs** are placeholder routes. Real member portal URLs swap in one place.
 
 ## Open
