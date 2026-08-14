@@ -530,6 +530,22 @@
   padding-left: 0;
 }
 
+/* Vallejo's Alert as shipped: the fill, the radius, the 20px icon and the 14/20
+   text are all the component's. Only the fact that it is an <li> is local, since
+   the transcript is an <ol> and that is the one thing Alert was not drawn to be.
+   It has no title, so no 15px enters the shelf. */
+.chat-survey-done {
+  /* Full width, which is the log's own default for a child. Sized to its content
+     it read as a chip floating in an empty panel; the panel it replaced ran the
+     full column, and the thing standing in for it should hold the same measure. */
+  align-self: stretch;
+  align-items: center;
+}
+
+.chat-survey-done .alert-icon {
+  fill: none;
+}
+
 /* --- Wrap-up takeover -------------------------------------------------------
    Once the chat has ended the panel is the shelf. The turns behind it are
    hidden rather than removed, and the composer goes with them: there is nothing
@@ -588,6 +604,21 @@
   width: 100%;
 }
 
+/* Two real choices rather than an action and an escape, so they take the row the
+   way every other pair in this shelf does: equal halves, primary on the right.
+   Stacking them would have made Close look like a footnote to Start new chat
+   when it is the more likely of the two. */
+.chat-wrapup-actions.is-pair {
+  flex-direction: row;
+}
+
+.chat-wrapup-actions.is-pair .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  padding-inline: var(--space-2);
+}
+
 /* The panel is the only thing in the log now, so it holds the top rather than
    sitting wherever the last turn left it. */
 .chat-shelf.is-wrapup .chat-log {
@@ -633,28 +664,15 @@
   flex-direction: column;
 }
 
-/* The one part of the panel that reports rather than asks: the chat closed
-   cleanly. Vallejo's check-circle, in the only success hue on the card. */
-.chat-survey-mark {
-  align-self: center;
-  display: flex;
-  /* The tick and the line under it are one statement, so they close up. They
-     had a full 12px between them and read as two separate announcements. */
-  margin-bottom: var(--space-1);
-  color: var(--success-500);
-}
-
-.chat-survey-mark svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-}
-
 /* 18/28, the shelf's third style and the one its own title uses. It was 14/20
    at 600 against labels at 14/20 at 500, and one weight step at the same size
    reads as emphasis rather than as hierarchy: the line looked like a slightly
    firm label instead of the heading of the screen. The size step is what
-   separates them. */
+   separates them.
+   No tick above it. A success mark reports that something worked, and ending a
+   chat you chose to end is not an outcome that needed confirming: the sentence
+   already says the chat is over, and the glyph was a second announcement of the
+   same thing. */
 .chat-survey-title {
   margin: 0;
   color: var(--text-primary);
@@ -683,11 +701,22 @@
   margin: 0;
 }
 
+/* Boxed again, and this time on fill alone. It was flattened because it was the
+   only enclosed thing among four groups that all stacked a label over a control,
+   and a box around one of four identical shapes reads as an accident. It is not
+   one of the four any more: it is a row, and the only group here that acts on
+   the conversation rather than asking about it. A ground says that.
+   No border with it. The version that carried both fill and a hairline was
+   drawing two edges for one group; gray-50 against white is a change of ground,
+   which is all a utility strip needs. */
 .chat-survey-transcript {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-canvas);
 }
 
 .chat-survey-transcript-actions {

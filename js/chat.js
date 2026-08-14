@@ -865,6 +865,11 @@
      is not. */
   let wrapUp = false;
 
+  /* Set once the survey is answered, so a close from any route resets the
+     session: the header X and the panel's own Close both land on a fresh chat,
+     rather than leaving the shelf to reopen on a spent thank-you. */
+  let wrapUpSubmitted = false;
+
   function enterWrapUp() {
     wrapUp = true;
     Array.prototype.forEach.call(log.children, function (li) {
@@ -881,12 +886,13 @@
   /* Back to a blank conversation with Cogent. No confirmation: the chat is
      already over, and the transcript it clears is one the member has just been
      shown the end of. */
-  function startNewChat() {
+  function startNewChat(takeFocus) {
     wrapUp = false;
+    wrapUpSubmitted = false;
     shelf.classList.remove('is-wrapup');
     wrapActions.innerHTML = '';
     wrapActions.hidden = true;
-    wrapActions.classList.remove('is-docked');
+    wrapActions.classList.remove('is-docked', 'is-pair');
     footer.appendChild(wrapActions);
     clearSurvey();
     log.innerHTML = '';
@@ -900,7 +906,9 @@
     setEmpty(true);
     setSuggestions(KB.GREETING.chips);
     setSessionControl(null);
-    input.focus();
+    /* Skipped when the reset is on the way out: focusing a composer in a shelf
+       that is closing pulls focus off the launcher it is about to return to. */
+    if (takeFocus !== false) input.focus();
   }
 
   /* Where the actions live depends on the form, so this moves the node rather
@@ -962,14 +970,6 @@
     card.className = 'chat-survey';
     card.id = 'chat-survey';
 
-    /* Vallejo's check-circle, in the success hue. The reference leads with the
-       same mark, and it is the one piece of the screen that reports rather than
-       asks: the chat closed cleanly. */
-    const mark = document.createElement('span');
-    mark.className = 'chat-survey-mark';
-    mark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-      '<use href="#icon-check-circle"></use></svg>';
-
     const title = document.createElement('p');
     title.className = 'chat-survey-title';
     title.id = uid + '-title';
@@ -996,14 +996,17 @@
     transcriptRow.className = 'chat-survey-transcript-actions';
     transcriptRow.setAttribute('aria-labelledby', uid + '-transcript');
 
-    [['download', S.transcript.download, S.transcript.downloaded, '#icon-arrow-down'],
+    [['download', S.transcript.download, S.transcript.downloaded, '#icon-download'],
      ['email',    S.transcript.email,    S.transcript.emailed,    '#icon-mail']
     ].forEach(function (spec) {
       /* Vallejo's Icon Button, in the interactive hue rather than its tertiary
          default: that default is drawn for a close X, and these two are actions
          on the transcript, which is what the blue text said before the labels
          came off. The name goes in aria-label and title, because an icon with
-         nothing beside it is a picture until something says what it does. */
+         nothing beside it is a picture until something says what it does.
+         Download is the system's own tray-and-arrow now, not the bare arrow-down
+         that stood in for it: a lone arrow is a direction, and next to an
+         envelope it read as "scroll" rather than "save this". */
       const btn = document.createElement('button');
       btn.className = 'icon-btn chat-survey-transcript-btn';
       btn.type = 'button';
@@ -1163,12 +1166,12 @@
     newChat.addEventListener('click', startNewChat);
 
     wrapActions.innerHTML = '';
+    wrapActions.classList.remove('is-pair');
     wrapActions.appendChild(submit);
     wrapActions.appendChild(newChat);
     wrapActions.hidden = false;
     placeWrapActions();
 
-    card.appendChild(mark);
     card.appendChild(title);
     card.appendChild(transcriptBox);
     card.appendChild(fields);
@@ -1185,16 +1188,52 @@
      demo can show that the values were captured rather than merely collected. */
   function answerSurvey(answers, comment) {
     clearSurvey();
-    /* Submit goes, "Start new chat" stays: the panel is answered, and the only
-       thing left to do with a finished chat is leave it. */
-    const stay = wrapActions.querySelector('.btn-quiet');
-    wrapActions.innerHTML = '';
-    if (stay) wrapActions.appendChild(stay);
+    wrapUpSubmitted = true;
     if (window.console && console.info) {
       console.info('[Cogent] survey', { ratings: answers, comment: comment || null });
     }
-    addNote(KB.ESCALATION.survey.thanks);
-    addNote(KB.ESCALATION.survey.closing);
+    /* Vallejo's Alert, success tone, in place of the status badges. A badge is
+       for a session event ("Maya joined"); this is the system answering
+       something the member just did, which is what Alert is for.
+       Text only, no .alert-title: Vallejo sets that at 15px, and nothing in this
+       shelf is 15px. .alert-text is already 14/20, so dropping the title keeps
+       the component intact rather than overriding it.
+       No dismiss either. It has 2.6 seconds to live. */
+    const done = document.createElement('li');
+    done.className = 'chat-survey-done alert alert-success';
+    done.setAttribute('role', 'status');
+    done.innerHTML =
+      '<svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<use href="#icon-check-circle"></use></svg>' +
+      '<div class="alert-body"><p class="alert-text">' +
+        KB.ESCALATION.survey.submitted + '</p></div>';
+    log.appendChild(done);
+    scrollToLatest();
+
+    /* Two ways out, and the member picks. This closed itself after 2.5 seconds
+       once, which was wrong for a reason worth keeping written down: a panel that
+       leaves on a timer decides for someone who might still be reading, and it
+       gives a slow reader no way to hold it. Naming both exits costs one row and
+       takes the guess out. */
+    const stay = document.createElement('button');
+    stay.className = 'btn btn-secondary btn-md';
+    stay.type = 'button';
+    stay.textContent = KB.ESCALATION.survey.newChat;
+    stay.addEventListener('click', function () { startNewChat(); });
+
+    const leave = document.createElement('button');
+    leave.className = 'btn btn-primary btn-md';
+    leave.type = 'button';
+    leave.textContent = KB.ESCALATION.survey.close;
+    leave.addEventListener('click', closeShelf);
+
+    wrapActions.innerHTML = '';
+    wrapActions.classList.add('is-pair');
+    wrapActions.appendChild(stay);
+    wrapActions.appendChild(leave);
+    wrapActions.hidden = false;
+    placeWrapActions();
+    leave.focus();
   }
 
   function clearSurvey() {
@@ -1453,6 +1492,8 @@
 
   function closeShelf() {
     if (!isOpen) return;
+    /* Answered surveys do not survive a close, however the close was reached. */
+    if (wrapUpSubmitted) startNewChat(false);
     closeConfirm(false);
     isOpen = false;
 

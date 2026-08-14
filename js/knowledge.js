@@ -307,8 +307,19 @@ window.COPART_KB = (function () {
       },
 
       submit: 'Submit',
-      thanks: 'Thanks, that helps us improve.',
-      closing: 'If you have more questions, ask Cogent any time.'
+      /* One line, and the last thing the shelf says. It replaces a pair of status
+         badges: two of them for one event read as two events, and the second
+         ("ask Cogent any time") was inviting someone back into a panel that is
+         about to close itself. */
+      submitted: 'Thank you for your feedback',
+      /* What is left to do once the feedback is in. Close is the primary and
+         sits on the right, where this shelf puts every primary: the member ended
+         the chat, then answered the questions we asked on the way out, so
+         leaving is what they are almost certainly here to do. Making the second
+         chat the prominent one would be optimising for another conversation over
+         the one intention they have actually stated. */
+      close: 'Close',
+      newChat: 'Start new chat'
     },
     endLabel: 'End chat',
     /* Replaces "End chat" in the header once the chat has ended. Same slot, same

@@ -728,20 +728,20 @@ body {
   border: 1px solid transparent;
   border-radius: var(--radius-full);
 
-  /* The launcher wears Cogent's mark, so it takes the ground the mark is drawn
-     on rather than the brand fill it used to carry. A blue gradient circle
-     needed a white glyph, and the mark is a two-stop blue: knocking it out
-     would have thrown away the thing that makes it the logo.
-     The trade is prominence. A wash-coloured circle does not shout on a white
-     page the way a solid blue one did, so it takes a hairline to hold its edge
-     and the overlay shadow, which is the one drawn for a floating surface
-     rather than for a primary button. */
-  background-image: none;
-  background-color: var(--interactive-selected-wash);
-  border-color: var(--blue-200);
-  box-shadow: var(--elevation-overlay);
-  /* Inherited by the close X, which is currentColor. */
-  color: var(--interactive-primary);
+  /* Dark, and the mark knocked out of it. The light cut was tried here first and
+     the trade was not worth it: a wash-coloured circle sits at 1.1:1 against a
+     white page, so the only thing holding the launcher was its hairline, and
+     this is the one control on the page whose whole job is to be findable.
+     Inside the shelf the mark identifies and can be quiet; out here it has to be
+     seen, and dark is what does that.
+     The gradient is the artwork's own, blue-600 to blue-800, which is what it
+     was drawn with. */
+  background-image: linear-gradient(var(--blue-600), var(--blue-800));
+  box-shadow: var(--elevation-primary-rest);
+  /* Paints the knocked-out mark and the close X alike. The wash, not white: it
+     is the value the mark was cut at, and pure white on this blue is harder
+     than the artwork intends. */
+  color: var(--interactive-selected-wash);
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
@@ -752,13 +752,13 @@ body {
 }
 
 .cp-fab:hover {
-  background-color: var(--interactive-selected-fill);
-  box-shadow: var(--elevation-modal);
+  background-image: linear-gradient(var(--interactive-primary-hover), var(--blue-800));
+  box-shadow: var(--elevation-primary-hover);
 }
 
 .cp-fab:active {
-  background-color: var(--blue-200);
-  box-shadow: var(--elevation-key-pressed);
+  background-image: linear-gradient(var(--blue-800), var(--blue-800));
+  box-shadow: var(--elevation-primary-pressed);
 }
 
 .cp-fab:focus-visible {
@@ -779,10 +779,15 @@ body {
     transform var(--duration-normal) var(--ease-enter);
 }
 
+/* Not full bleed. The knocked-out cut has margins built into its tile, but they
+   are square margins: at 60px the corners of that tile land outside the circle
+   and the round crop eats them, leaving the mark pressed against the edge at
+   about three quarters of the circle. 40px draws it at 30px, half the circle,
+   which puts a ring of ground back around it. */
 .cp-fab-mark {
   width: 40px;
   height: 40px;
-  fill: none;
+  fill: currentColor;
 }
 
 .cp-fab-icon-close {

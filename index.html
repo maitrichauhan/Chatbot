@@ -59,10 +59,25 @@
            This is the tighter cut: the mark spans about 81% of the 1100 box
            where the first version spanned 61%, so at the same box size it draws
            a third larger. That is why the sizes below did not change with it. -->
-      <!-- Vallejo has arrow-down for the download but no envelope, so this one is
-           page-local like the stars, drawn to the system's conventions: 24 box,
-           currentColor, 1.5 stroke, round caps and joins. -->
-      <symbol id="icon-mail" viewBox="0 0 24 24" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.75 6.75C4.75 6.19772 5.19772 5.75 5.75 5.75H18.25C18.8023 5.75 19.25 6.19772 19.25 6.75V17.25C19.25 17.8023 18.8023 18.25 18.25 18.25H5.75C5.19772 18.25 4.75 17.8023 4.75 17.25V6.75Z"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.5 7L12 12L18.5 7"/></symbol>
+      <!-- The knocked-out cut, for a dark ground. Paths only: the supplied
+           artwork's gradient rect is #2059CC to #043599, which is --blue-600 to
+           --blue-800 exactly, so the container draws it from tokens and this
+           carries currentColor instead of a baked light fill. One symbol, any
+           ground the caller wants. -->
+      <!-- Download and mail, supplied by the designer from the system's own icon
+           set: these are Vallejo's, not approximations. They were missing from
+           the vendored sprite, so they sit here rather than being added to it,
+           which keeps vendor/icons.svg matching its upstream.
+           Taken from the 24px cut of the source sheet and translated by
+           (-16, -10) so the glyph lands on a 0 0 24 24 box, spanning 4.75 to
+           19.25 like every other icon in the set. Stroke #484C54 in the source
+           becomes currentColor, so the caller paints them. -->
+      <symbol id="icon-download" viewBox="0 0 24 24" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.75 14.75V16.25C4.75 17.9069 6.0932 19.25 7.75 19.25H16.25C17.9069 19.25 19.25 17.9069 19.25 16.25V14.75"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 14.25V4.75"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8.75 10.75L12 14.25L15.25 10.75"/></symbol>
+      <symbol id="icon-mail" viewBox="0 0 24 24" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.75 7.75C4.75 6.6454 5.6454 5.75 6.75 5.75H17.25C18.3546 5.75 19.25 6.6454 19.25 7.75V16.25C19.25 17.3546 18.3546 18.25 17.25 18.25H6.75C5.6454 18.25 4.75 17.3546 4.75 16.25V7.75Z"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.5 6.5L12 12.25L18.5 6.5"/></symbol>
+      <symbol id="icon-cogent-knockout" viewBox="0 0 1100 1100">
+        <path fill="currentColor" d="M361.457 191.916C369.476 186.28 383.879 180.635 393 176.578C441.606 154.961 495.517 145.334 548.711 145L548.583 281.371C548.542 301.114 549.265 324.117 548.529 343.428L548.151 344.689C543.942 345.888 530.779 345.944 525.356 346.589C517.988 347.465 511.643 348.524 504.351 350.13C447.622 362.865 398.974 399.105 370.528 449.822C362.746 463.904 355.149 482.158 351.088 497.722C339.225 556.941 345.274 612.095 379.516 662.903C439.319 751.621 549.968 777.454 644.604 731.16C659.92 722.645 670.439 715.996 683.842 704.258C715.041 676.959 737.842 639.698 748.131 599.553C751.165 587.741 753.225 569.009 754.016 556.772C754.036 553.4 753.502 553.008 754.914 550.487C757.434 548.981 767.859 549.893 771.473 549.873C786.735 549.751 801.996 549.717 817.258 549.771L953.976 549.744C953.983 554.4 954.166 559.069 953.395 563.644C953.254 573.632 951.997 593.1 950.369 603.033C946.113 629.326 941.492 650.551 933.162 676.344C899.923 777.826 827.824 861.996 732.667 910.419C649.887 952.748 554.974 964.985 464.163 945.044C451.309 942.253 439.867 939.746 427.335 935.652C322.525 902.182 235.755 827.641 186.844 729.072C139.307 632.792 131.958 521.571 166.413 419.875C194.115 337.79 247.662 266.892 319.032 217.802C333.162 208.007 346.033 199.689 361.457 191.916Z"/>
+        <path fill="currentColor" d="M754.989 156.19C755.698 165.951 756.374 175.711 758.211 185.34C766.629 227.92 788.917 266.509 821.588 295.074C855.205 324.086 895.538 341.636 940.282 342.203C928.405 346.095 912.826 346.444 899.977 349.932C826.007 370.016 770.392 430.611 757.313 506.247C755.887 514.519 755.779 522.79 754.968 531.144C753.428 526.679 753.408 517.893 752.665 512.901C751.462 504.841 750.253 496.228 748.159 488.37C733.397 433.992 695.963 388.593 645.402 363.749C622.607 352.603 608.751 349.597 584.68 345.039C581.322 345.04 572.539 343.356 569.06 342.601C581.464 341.599 590.294 340.45 602.583 338.563C675.479 321.248 735.14 263.116 750.435 188.611C752.617 177.988 753.151 166.839 754.989 156.19Z"/>
+      </symbol>
       <symbol id="icon-cogent" viewBox="0 0 1100 1100">
         <defs>
           <linearGradient id="cogent-mark-c" x1="549.5" y1="112" x2="549.5" y2="987.406" gradientUnits="userSpaceOnUse">
@@ -397,7 +412,7 @@
     aria-expanded="false"
     aria-controls="chat-shelf"
     aria-label="Open Cogent">
-    <svg class="cp-fab-icon cp-fab-mark" viewBox="0 0 1100 1100" aria-hidden="true"><use href="#icon-cogent"></use></svg>
+    <svg class="cp-fab-icon cp-fab-mark" viewBox="0 0 1100 1100" aria-hidden="true"><use href="#icon-cogent-knockout"></use></svg>
     <svg class="cp-fab-icon cp-fab-icon-close" aria-hidden="true"><use href="#icon-close"></use></svg>
   </button>
 
