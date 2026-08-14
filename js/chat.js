@@ -177,10 +177,213 @@
       : 'Cogent, ';
     meta.appendChild(who);
     meta.appendChild(document.createTextNode(entry.time));
+
+    /* Cogent's turns carry a thumb pair beside the stamp. Only Cogent's: a
+       person's replies are rated once at the end by the survey, and putting a
+       thumb on Maya's lines would ask the member to grade someone while they are
+       still in the room. The member's own turns have nothing to rate. */
+    if (entry.role === 'bot') meta.appendChild(ratingControls(li));
+
     li.appendChild(meta);
 
     log.appendChild(li);
     return li;
+  }
+
+  /* One vote per answer, and the two are exclusive: pressing the other side
+     switches, pressing the same side again withdraws. aria-pressed carries the
+     state, which is what a toggle is, rather than aria-checked, which would
+     claim these are a radio group across the whole transcript.
+     The vote goes to console.info and nowhere else. There is no backend: see the
+     note in CLAUDE.md. */
+  /* The thank-you belongs to the current rating rather than to the transcript,
+     so it can be taken back. It used to be appended once per session and left
+     there, which meant voting up and then switching to down left a thank-you
+     sitting above a card asking what went wrong. */
+  let thanksNote = null;
+
+  function clearThanks() {
+    if (thanksNote) thanksNote.remove();
+    thanksNote = null;
+  }
+
+  function showThanks() {
+    clearThanks();
+    thanksNote = addNote(KB.RATING.thanks);
+  }
+
+  function ratingControls(li) {
+    const wrap = document.createElement('span');
+    wrap.className = 'chat-rate';
+
+    [['up', KB.RATING.up, '#icon-thumb-up'],
+     ['down', KB.RATING.down, '#icon-thumb-down']
+    ].forEach(function (spec) {
+      const btn = document.createElement('button');
+      btn.className = 'icon-btn chat-rate-btn';
+      btn.type = 'button';
+      btn.dataset.vote = spec[0];
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', spec[1]);
+      /* Vallejo's Tooltip rather than the title attribute: title renders the
+         browser's own chrome, on the browser's own delay, in a style the system
+         has no say over. aria-hidden because aria-label already carries the same
+         words, and a screen reader should not hear the name twice. */
+      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<use href="' + spec[2] + '"></use></svg>' +
+        '<span class="tooltip tooltip-top chat-rate-tip" aria-hidden="true">' +
+        spec[1] + '</span>';
+      btn.addEventListener('click', function () {
+        const wasOn = btn.getAttribute('aria-pressed') === 'true';
+        /* The icon stays an outline in both states. What changes is the ground:
+           a tinted disc behind it, which is how Gemini marks the chosen thumb.
+           Filling the glyph was the other option and it loses at 16px, where a
+           solid thumb-down and a solid thumb-up are one blob apiece and the
+           direction stops reading. A disc says "this one" without touching the
+           shape that carries the meaning. */
+        clearReasons();
+        clearThanks();
+        Array.prototype.forEach.call(wrap.children, function (sibling) {
+          sibling.setAttribute('aria-pressed', 'false');
+          sibling.classList.remove('is-voted');
+        });
+        if (!wasOn) {
+          btn.setAttribute('aria-pressed', 'true');
+          btn.classList.add('is-voted');
+          if (window.console && console.info) {
+            console.info('[Cogent] answer rated', spec[0]);
+          }
+          /* Up thanks and stops. Down thanks nobody yet: it asks what went
+             wrong, and the thank-you waits until the member has answered that.
+             Saying it the moment the thumb goes down closes a question that is
+             still open on screen. */
+          if (spec[0] === 'down') showReasons(li);
+          else showThanks();
+        }
+      });
+      wrap.appendChild(btn);
+    });
+
+    return wrap;
+  }
+
+  /* The reasons card, under the answer it is about. One at a time: a second
+     thumbs-down elsewhere in the transcript closes the first, because two open
+     questions about two different answers is a form, not a reaction.
+     Built from Vallejo's Chip and the same white-with-a-hairline card the
+     escalation offer uses, since both interrupt a live transcript. */
+  function clearReasons() {
+    const open = document.getElementById('chat-rate-reasons');
+    if (open) open.remove();
+  }
+
+  function showReasons(afterRow) {
+    clearReasons();
+    const R = KB.RATING.reasons;
+
+    const card = document.createElement('li');
+    card.className = 'chat-rate-reasons';
+    card.id = 'chat-rate-reasons';
+
+    const head = document.createElement('div');
+    head.className = 'chat-rate-reasons-head';
+
+    const titles = document.createElement('div');
+    const title = document.createElement('p');
+    title.className = 'chat-rate-reasons-title';
+    title.textContent = R.title;
+    const body = document.createElement('p');
+    body.className = 'chat-rate-reasons-body';
+    body.textContent = R.body;
+    titles.appendChild(title);
+    titles.appendChild(body);
+
+    const close = document.createElement('button');
+    close.className = 'icon-btn icon-btn-close';
+    close.type = 'button';
+    close.setAttribute('aria-label', R.close);
+    close.title = R.close;
+    close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<use href="#icon-close"></use></svg>';
+    /* Closing keeps the vote. The member said the answer was bad; declining to
+       say why does not withdraw that. */
+    close.addEventListener('click', clearReasons);
+
+    head.appendChild(titles);
+    head.appendChild(close);
+
+    const row = document.createElement('div');
+    row.className = 'chat-rate-reasons-chips';
+
+    /* The free-text field, built up front and revealed by "Other". Kept in the
+       card rather than appended on demand so the chip that owns it can toggle
+       one element instead of creating and destroying one. */
+    const other = document.createElement('div');
+    other.className = 'chat-rate-other';
+    other.hidden = true;
+
+    const field = document.createElement('input');
+    field.className = 'input input-sm chat-rate-other-input';
+    field.type = 'text';
+    field.maxLength = 200;
+    field.placeholder = R.otherPlaceholder;
+    field.setAttribute('aria-label', R.otherPlaceholder);
+
+    const send = document.createElement('button');
+    send.className = 'btn btn-primary btn-sm';
+    send.type = 'button';
+    send.textContent = R.otherSubmit;
+
+    other.appendChild(field);
+    other.appendChild(send);
+
+    function submitReason(label, note) {
+      if (window.console && console.info) {
+        console.info('[Cogent] answer rated down', note ? label + ': ' + note : label);
+      }
+      clearReasons();
+      showThanks();
+    }
+
+    R.options.forEach(function (label) {
+      const chip = document.createElement('button');
+      chip.className = 'chip';
+      chip.type = 'button';
+      chip.textContent = label;
+      chip.addEventListener('click', function () {
+        /* Every other reason is complete on its own, so picking one answers the
+           question and closes the card. "Other" is the exception: it names no
+           reason, so it stays selected and hands over to the field. */
+        if (label !== R.otherLabel) {
+          submitReason(label);
+          return;
+        }
+        const wasOn = chip.getAttribute('aria-pressed') === 'true';
+        chip.setAttribute('aria-pressed', wasOn ? 'false' : 'true');
+        chip.classList.toggle('is-picked', !wasOn);
+        other.hidden = wasOn;
+        if (!wasOn) field.focus();
+      });
+      if (label === R.otherLabel) chip.setAttribute('aria-pressed', 'false');
+      row.appendChild(chip);
+    });
+
+    send.addEventListener('click', function () {
+      submitReason(R.otherLabel, field.value.trim());
+    });
+    /* Enter is what a member reaches for in a one-line field. */
+    field.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        submitReason(R.otherLabel, field.value.trim());
+      }
+    });
+
+    card.appendChild(head);
+    card.appendChild(row);
+    card.appendChild(other);
+    afterRow.insertAdjacentElement('afterend', card);
+    scrollToLatest();
   }
 
   function addMessage(role, html, links) {
@@ -1109,9 +1312,17 @@
       ends.setAttribute('aria-hidden', 'true');
       ends.innerHTML = '<span>' + S.scale.low + '</span><span>' + S.scale.high + '</span>';
 
+      /* The stars and their two captions share a wrapper so the captions can be
+         held to the ends of the star row rather than the ends of the column. The
+         row is only as wide as five stars now, and "Outstanding" has to come
+         back with it or it points at nothing. */
+      const scale = document.createElement('div');
+      scale.className = 'chat-survey-scale';
+      scale.appendChild(row);
+      scale.appendChild(ends);
+
       field.appendChild(label);
-      field.appendChild(row);
-      field.appendChild(ends);
+      field.appendChild(scale);
       fields.appendChild(field);
     });
 
@@ -1301,6 +1512,7 @@
     log.appendChild(note);
     setEmpty(false);
     scrollToLatest();
+    return note;
   }
 
 

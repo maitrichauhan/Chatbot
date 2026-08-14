@@ -64,6 +64,20 @@
            --blue-800 exactly, so the container draws it from tokens and this
            carries currentColor instead of a baked light fill. One symbol, any
            ground the caller wants. -->
+      <!-- Thumbs. Vallejo ships neither, so these are page-local like the stars,
+           drawn to the system's conventions: 24 box, currentColor, 1.5 stroke,
+           round caps and joins, spanning 4.75 to 19.25. Swap them for the
+           system's own if it has them, the way download and mail were.
+           Down is up mirrored in place rather than a second path, so the two can
+           never drift apart. -->
+      <symbol id="icon-thumb-up" viewBox="0 0 24 24" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7.75 10.75H5.75C5.19772 10.75 4.75 11.1977 4.75 11.75V18.25C4.75 18.8023 5.19772 19.25 5.75 19.25H7.75V10.75Z"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7.75 10.75L11.25 4.75C12.3546 4.75 13.25 5.64543 13.25 6.75V9.75H17.6C18.7025 9.75 19.5528 10.7202 19.4106 11.8135L18.6606 17.5635C18.5455 18.4457 17.7942 19.25 16.9 19.25H7.75V10.75Z"/></symbol>
+      <symbol id="icon-thumb-down" viewBox="0 0 24 24" fill="none"><g transform="translate(0 24) scale(1 -1)"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7.75 10.75H5.75C5.19772 10.75 4.75 11.1977 4.75 11.75V18.25C4.75 18.8023 5.19772 19.25 5.75 19.25H7.75V10.75Z"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7.75 10.75L11.25 4.75C12.3546 4.75 13.25 5.64543 13.25 6.75V9.75H17.6C18.7025 9.75 19.5528 10.7202 19.4106 11.8135L18.6606 17.5635C18.5455 18.4457 17.7942 19.25 16.9 19.25H7.75V10.75Z"/></g></symbol>
+      <!-- Filled pair, for the voted state. Same two paths with currentColor in
+           the fill as well as the stroke, so the bar and the body close into one
+           silhouette: the outline/filled pairing Vallejo uses for icon-heart and
+           the shelf uses for the stars. -->
+      <symbol id="icon-thumb-up-filled" viewBox="0 0 24 24" fill="none"><path fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7.75 10.75H5.75C5.19772 10.75 4.75 11.1977 4.75 11.75V18.25C4.75 18.8023 5.19772 19.25 5.75 19.25H7.75V10.75Z"/><path fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7.75 10.75L11.25 4.75C12.3546 4.75 13.25 5.64543 13.25 6.75V9.75H17.6C18.7025 9.75 19.5528 10.7202 19.4106 11.8135L18.6606 17.5635C18.5455 18.4457 17.7942 19.25 16.9 19.25H7.75V10.75Z"/></symbol>
+      <symbol id="icon-thumb-down-filled" viewBox="0 0 24 24" fill="none"><g transform="translate(0 24) scale(1 -1)"><path fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7.75 10.75H5.75C5.19772 10.75 4.75 11.1977 4.75 11.75V18.25C4.75 18.8023 5.19772 19.25 5.75 19.25H7.75V10.75Z"/><path fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7.75 10.75L11.25 4.75C12.3546 4.75 13.25 5.64543 13.25 6.75V9.75H17.6C18.7025 9.75 19.5528 10.7202 19.4106 11.8135L18.6606 17.5635C18.5455 18.4457 17.7942 19.25 16.9 19.25H7.75V10.75Z"/></g></symbol>
       <!-- Download and mail, supplied by the designer from the system's own icon
            set: these are Vallejo's, not approximations. They were missing from
            the vendored sprite, so they sit here rather than being added to it,

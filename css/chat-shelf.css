@@ -523,6 +523,187 @@
   line-height: 16px;
 }
 
+/* The stamp is a row now, because Cogent's turns hang a thumb pair off it. */
+.chat-msg-bot .chat-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* No gap. The two are one control, not two, and at 32px with a 2px gap the
+   glyphs sat 18px apart, which read as a thumb and another thumb. */
+.chat-rate {
+  display: flex;
+}
+
+/* Vallejo's Icon Button, stepped from 32px to 28px and pulled back onto the
+   stamp's own 16px line. 28px keeps a real target while closing the glyphs to
+   12px apart, and the negative block margin lets the hit area overlap the gaps
+   above and below rather than adding half a row of height to every answer in the
+   transcript. */
+.chat-rate-btn {
+  width: 28px;
+  height: 28px;
+  margin-block: -6px;
+  color: var(--text-tertiary);
+}
+
+.chat-rate-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+}
+
+/* The gray disc on hover is Vallejo's own .icon-btn:hover, left alone. Only the
+   ink darkens on top of it. */
+.chat-rate-btn:hover {
+  color: var(--text-secondary);
+}
+
+/* --- Tooltip ---------------------------------------------------------------
+   Vallejo's Tooltip, placed above the control. Gemini puts its own below, but
+   the transcript is the shelf's only scroll region and it clips: a tooltip under
+   the last answer's stamp would be cut off by the composer edge, where above it
+   there is always the answer it belongs to.
+   Two overrides, both the shelf's standing rules: 12/16 instead of the
+   component's 13px Footnote, and the 0.13 tracking goes with the size it existed
+   to open up.
+   -------------------------------------------------------------------------- */
+
+.chat-rate-tip {
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--duration-fast) var(--ease-enter),
+              visibility var(--duration-fast) var(--ease-enter);
+}
+
+/* Keyboard gets it too. A tooltip that only answers a mouse is a tooltip half
+   the people who need it cannot reach. */
+.chat-rate-btn:hover .chat-rate-tip,
+.chat-rate-btn:focus-visible .chat-rate-tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-rate-tip {
+    transition: none;
+  }
+}
+
+/* The chosen thumb sits on a tinted disc, the way Gemini marks it. The glyph
+   stays an outline in both states: filled, a thumb-up and a thumb-down at 16px
+   are one blob apiece and the direction stops reading, which is the whole of
+   what the icon is for. The disc says "this one" and leaves the shape alone.
+   icon-btn is already a full-radius box, so the disc is just a background. */
+.chat-rate-btn.is-voted {
+  background: var(--interactive-selected-wash);
+  color: var(--interactive-primary);
+}
+
+.chat-rate-btn.is-voted:hover {
+  background: var(--interactive-selected-fill);
+  color: var(--interactive-primary);
+}
+
+/* --- Why an answer missed -------------------------------------------------
+   Thumbs down asks what went wrong. White with a hairline and a lift, the same
+   card the escalation offer uses, because both interrupt a live transcript.
+   -------------------------------------------------------------------------- */
+
+.chat-rate-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--elevation-key);
+  animation: chat-msg-in var(--duration-slow) var(--ease-enter);
+}
+
+.chat-rate-reasons-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.chat-rate-reasons-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.chat-rate-reasons-body {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The close sits on the title's line, not the block's centre, for the same
+   reason the shelf header's controls do. */
+.chat-rate-reasons .icon-btn-close {
+  flex: none;
+  margin: -4px -4px 0 0;
+}
+
+.chat-rate-reasons-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The selected reason. Vallejo's Chip has no chosen state, because a chip is
+   normally a thing you press rather than a thing you hold: this one is held, so
+   it takes the same wash and blue edge the interactive tokens use for selection
+   everywhere else. */
+.chat-rate-reasons-chips .chip.is-picked {
+  border-color: var(--interactive-primary);
+  background: var(--interactive-selected-wash);
+  color: var(--interactive-primary);
+}
+
+/* Revealed by "Other". A row rather than a stack: it is one short line and a
+   Submit, and stacking them made a two-question form out of an afterthought. */
+.chat-rate-other {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.chat-rate-other[hidden] {
+  display: none;
+}
+
+.chat-rate-other-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Same single blue stroke the composer and the survey's comment box use, rather
+   than Vallejo's concentric ring: this field has no neighbours either. */
+.chat-rate-other .chat-rate-other-input.input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -1px;
+  border-color: var(--border-focus);
+}
+
+.chat-rate-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 /* Bot and agent turns have no bubble inset, so their stamp starts at the same
    edge as the answer above it. */
 .chat-msg-bot .chat-meta,
@@ -769,13 +950,18 @@
 
 /* --- The star row ---------------------------------------------------------- */
 
-/* Spread, not packed. The captions under the row are held to its two ends, so a
-   left-packed row left "Outstanding" sitting past the fifth star with nothing
-   under it. space-between puts the ends of the scale on the ends of the row,
-   which is the only place the two captions can honestly point at. */
+/* The scale is its own block, sized to the stars and left-aligned in the column.
+   The row was spread across the full width, which put 39px between glyphs and
+   read as five separate controls rather than one scale. Packed, the wrapper
+   shrinks to fit, and because the captions live inside it their two ends are the
+   row's two ends: "Outstanding" moves left with the stars instead of pointing at
+   empty column. */
+.chat-survey-scale {
+  width: fit-content;
+}
+
 .chat-survey-stars {
   display: flex;
-  justify-content: space-between;
   gap: var(--space-1);
 }
 
@@ -827,22 +1013,52 @@
 .chat-survey-ends {
   display: flex;
   justify-content: space-between;
+  /* Fills the wrapper, which is the star row's width. */
+  width: 100%;
   /* The 44px targets carry their own air; the captions sit up against the
      glyphs rather than a full step below them. */
   margin-top: calc(var(--space-1) * -1);
-  /* Inset by the difference between the 44px target and the 28px icon in it,
-     halved, so each caption lines up with the star it names rather than with
-     the invisible edge of that star's hit area. */
-  padding-inline: var(--space-2);
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 16px;
+}
+
+/* Each caption gets one star's width and centres in it, so the word sits on the
+   star's axis rather than against the end of the row.
+   Centred as a flex container, not with text-align. Both look identical while
+   the word fits the box, which is why "Poor" at 27px was right and the wider one
+   was not: text-align centres the line box, and a line wider than its container
+   spills to the right only, so the caption ended up half its overhang off the
+   star. Flex centring is unsafe by default and overflows both edges evenly,
+   which is what keeps the centre on the axis at any label length. */
+.chat-survey-ends span {
+  display: flex;
+  justify-content: center;
+  width: 44px;
+  white-space: nowrap;
 }
 
 /* Vallejo's Textarea as shipped, at its own 96px. It was pinned to min-height 0
    to keep the panel short, which left a two-line slot for the one open question
    on the screen: a box that small asks for a few words, and the field is there
    for the things the two ratings cannot say. */
+
+/* One blue stroke on focus, not two. Vallejo's field focus is concentric, a 2px
+   ring held 2px off a blue border, which is drawn to separate one field from its
+   neighbours in a dense form. This is the only input on the screen, and the ring
+   and the border read as a double outline with a white gap between them.
+   The same fix the composer uses: a negative offset draws the ring just inside
+   the border edge, so the two meet as a single 3px stroke with no gap and no
+   layout shift. Still an outline rather than a border swap or a box-shadow, so
+   forced-colors and high-contrast modes keep a focus indicator.
+   Scoped to (0,4,0) to beat Vallejo's own hover rule, which sits at the same
+   specificity and would otherwise hold a gray border outside the blue while the
+   pointer rests on the field. */
+.chat-survey .chat-survey-comments.textarea:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -1px;
+  border-color: var(--border-focus);
+}
 
 
 
@@ -1132,15 +1348,18 @@
   display: none;
 }
 
-/* Flat, not raised. Vallejo gives Chip a key edge at rest and lifts it on
-   hover, which suits a chip sitting on a page as a control. These sit inside
-   the transcript among unenclosed text, where a row of raised pills reads as
-   heavier than the answer above it. Flattening all three states keeps them
-   quiet: hover still advances the border, which is the affordance that
-   matters, and :focus-visible is untouched. */
-.chat-suggestions .chip,
-.chat-suggestions .chip:hover,
-.chat-suggestions .chip:active {
+/* Flat, not raised, everywhere in the shelf. Vallejo gives Chip a key edge at
+   rest and lifts it on hover, which suits a chip sitting on a page as a control.
+   Every chip here is inside the transcript, among unenclosed text or on a card,
+   where a row of raised pills reads as heavier than the answer above it.
+   Scoped to the shelf rather than to the suggestion row: it was written for the
+   suggestions and the reason chips then arrived with the lift still on, so the
+   rule now covers the surface instead of one use of it. Flattening all three
+   states keeps them quiet: hover still advances the border, which is the
+   affordance that matters, and :focus-visible is untouched. */
+.chat-shelf .chip,
+.chat-shelf .chip:hover,
+.chat-shelf .chip:active {
   box-shadow: none;
 }
 
@@ -1182,12 +1401,17 @@
   border-color: var(--border-focus);
 }
 
+/* Square with the Button radius, not a circle. It is Vallejo's Button at MD with
+   an icon instead of a label, so it keeps the shape the component has: a circle
+   made it a different kind of control sitting next to the field, and it was the
+   only round-cornered thing in a panel where every other action is a rounded
+   rectangle. 40px square matches MD's height, so it sits level with the input. */
 .chat-send.btn {
   flex: none;
   width: 40px;
   height: 40px;
   padding: 0;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-lg);
 }
 
 .chat-send .btn-icon {

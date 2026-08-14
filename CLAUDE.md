@@ -96,6 +96,7 @@ Say so when it comes up. Do not let these be mistaken for working features.
   send no mail. They disable themselves and post a status note, which is how every other
   stub here behaves, but nothing lands in a real inbox.
 - **The survey ratings and comment** go to `console.info` and nowhere else.
+- **Per-answer thumbs** and the reason behind a thumbs down go to `console.info` too.
 - **`PAGES` hrefs** are placeholder routes. Real member portal URLs swap in one place.
 
 ## Open

@@ -116,6 +116,48 @@ window.COPART_KB = (function () {
      next to the name it qualifies, not at the far end of the panel, and it
      swaps cleanly for the agent's role the moment a person takes over. One slot,
      one job, always answering "who am I talking to". */
+  /* Per-answer feedback, on Cogent's turns only. A person's replies are rated
+     once at the end by the survey; rating Maya line by line would be asking a
+     member to grade someone mid-conversation. */
+  const RATING = {
+    up: 'Good response',
+    down: 'Bad response',
+    /* Said once, quietly, and only after the first vote of a session: an
+       acknowledgement on every thumb turns a one-tap signal into a dialogue. */
+    thanks: 'Thanks for the feedback',
+
+    /* Thumbs down opens a card and asks what went wrong; thumbs up says thank
+       you and stops. That asymmetry is deliberate and is what Gemini does: a
+       good answer needs no explanation, and a bad one is only useful if we know
+       which way it was bad.
+       Five reasons, and they are ours rather than Gemini's: "offensive" and
+       "personalisation" describe a general assistant, and the ways this one
+       fails a member are being wrong, being off-topic, being unclear, or being
+       out of date. "Other" catches the rest without pretending the list is
+       complete.
+       These are Chips, but they are not suggestions, so CHIP_LIMIT does not
+       apply: a suggestion chip is a thing the member could say, and capping
+       those at three keeps the row from reading as a menu. This is a menu. */
+    reasons: {
+      title: 'What went wrong?',
+      body: 'Your feedback helps us improve Cogent.',
+      close: 'Close',
+      options: [
+        'Not accurate',
+        'Didn’t answer my question',
+        'Hard to understand',
+        'Out of date',
+        'Other'
+      ],
+      /* "Other" is the one reason that says nothing on its own, so it is the one
+         that opens a field instead of closing the card. Everything else is the
+         answer; this one is only the start of it. */
+      otherLabel: 'Other',
+      otherPlaceholder: 'Tell us what went wrong',
+      otherSubmit: 'Submit'
+    }
+  };
+
   const ASSISTANT = {
     name: 'Cogent',
     subtitle: 'AI responses may be inaccurate.'
@@ -287,7 +329,7 @@ window.COPART_KB = (function () {
         emailed: 'Transcript sent to your email'
       },
 
-      scale: { low: 'Poor', high: 'Outstanding' },
+      scale: { low: 'Poor', high: 'Excellent' },
       questions: [
         { id: 'information', label: 'Was the information helpful?' },
         { id: 'agent', label: function (name) { return 'How did ' + name + ' do?'; } }
@@ -297,7 +339,7 @@ window.COPART_KB = (function () {
         { label: 'Poor', value: 2 },
         { label: 'Okay', value: 3 },
         { label: 'Good', value: 4 },
-        { label: 'Outstanding', value: 5 }
+        { label: 'Excellent', value: 5 }
       ],
 
       comments: {
@@ -495,5 +537,5 @@ window.COPART_KB = (function () {
     chips: []
   };
 
-  return { ALIASES, ASSISTANT, THINKING, GREETING, FALLBACK, FALLBACK_REPEAT, ESCALATION, LOT_NUMBER, INTENTS };
+  return { ALIASES, ASSISTANT, RATING, THINKING, GREETING, FALLBACK, FALLBACK_REPEAT, ESCALATION, LOT_NUMBER, INTENTS };
 })();
