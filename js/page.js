@@ -37,3 +37,23 @@
     window.addEventListener('resize', place);
   });
 })();
+
+  /* The inventory search asks for different things on each form: a phone is
+     where somebody browses by make and model, a desktop is where they arrive
+     with a lot number or a VIN in hand. Two placeholders, swapped on the same
+     breakpoint the header layout turns on, rather than one that has to cover
+     both and says neither well. */
+  (function () {
+    const field = document.getElementById('inventory-search');
+    if (!field) return;
+    const sheet = window.matchMedia('(max-width: 599px)');
+    const copy = {
+      wide: 'Search a vehicle, lot number, or VIN',
+      narrow: 'Search a make, model or keyword'
+    };
+    function applyPlaceholder() {
+      field.placeholder = sheet.matches ? copy.narrow : copy.wide;
+    }
+    sheet.addEventListener('change', applyPlaceholder);
+    applyPlaceholder();
+  })();

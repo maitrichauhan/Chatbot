@@ -71,9 +71,14 @@ body {
 .cp-utility {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-5);
-  background: linear-gradient(100deg, var(--gray-950) 0%, var(--blue-800) 40%, var(--blue-600) 100%);
+  justify-content: space-between;
+  gap: var(--space-6);
+  height: 80px;
+  padding: 0 var(--space-10);
+  /* Flat gray-900. The blue gradient was the old marketing chrome; the member
+     portal reference is two flat dark bars, which lets the search field and the
+     account pill be the only lit things up here. */
+  background: var(--gray-900);
   color: var(--text-on-header);
 }
 
@@ -86,13 +91,22 @@ body {
   text-decoration: none;
 }
 
+/* 105 x 40, the spec's own box. The mark's viewBox is 126 x 48, which is the
+   same 2.625 ratio, so it scales without distortion. The hand-drawn ellipse this
+   replaced was 128 x 35 and did not match either. */
 .cp-logo-mark {
   display: block;
-  width: 128px;
-  height: 35px;
+  width: 105px;
+  height: 40px;
 }
 
+/* The mark stands alone in the reference. "Member portal" was a label under a
+   logo that already says which product this is. */
 .cp-logo-sub {
+  display: none;
+}
+
+.cp-logo-sub-unused {
   font-size: 12px;
   font-weight: 600;
   line-height: 16px;
@@ -126,9 +140,9 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex: 1 1 auto;
+  flex: none;
+  width: 500px;
   min-width: 0;
-  max-width: 780px;
 }
 
 .cp-inventory-icon {
@@ -145,10 +159,18 @@ body {
   flex: 1 1 auto;
   min-width: 0;
   height: 40px;
-  padding: 0 var(--space-3) 0 var(--space-10);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
+  /* 12 left inset + the 16px icon + the 8px gap the spec puts after it. Written
+     as the sum rather than a flat 36px, which is not on the space scale, and was
+     var(--space-9) until it turned out Vallejo has no space-9 and the property
+     was being dropped entirely. */
+  padding: 0 var(--space-4) 0 calc(var(--space-3) + 16px + var(--space-2));
+  /* An edge and the canvas fill, not bare white. On a flat dark bar a borderless
+     white box reads as a hole punched in the chrome; the hairline gives it a
+     shape of its own. radius-lg is the Button radius, so the field and the gold
+     action beside it are the same corner. */
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-lg);
+  background: var(--gray-50);
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -172,7 +194,7 @@ body {
   height: 40px;
   padding: 0 var(--space-4);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
   background: var(--gold);
   color: var(--gray-950);
   font-family: var(--font-sans);
@@ -267,9 +289,13 @@ body {
 .cp-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-5);
-  background: var(--gray-950);
+  justify-content: space-between;
+  gap: var(--space-0-5);
+  height: 48px;
+  padding: 0 var(--space-10) 0 var(--space-8);
+  /* One step lighter than the utility bar above, not darker. Two flat tones
+     separate the rows without a rule between them. */
+  background: var(--gray-800);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -283,21 +309,28 @@ body {
   align-items: center;
   gap: var(--space-1);
   flex: none;
-  height: 44px;
-  padding: 0 var(--space-3);
+  height: 34px;
+  padding: 7px var(--space-3);
+  box-sizing: border-box;
   border: none;
+  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--text-on-header);
+  /* gray-300, not white: nine items all at full strength read as nine equal
+     shouts, and the one that is current has nowhere left to go. */
+  color: var(--gray-300);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
+  line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-enter);
+  transition: background-color var(--duration-fast) var(--ease-enter),
+              color var(--duration-fast) var(--ease-enter);
 }
 
 .cp-nav-item:hover {
-  background: var(--gray-800);
+  background: var(--gray-700);
+  color: var(--text-on-header);
 }
 
 .cp-nav-item:focus-visible {
@@ -305,20 +338,227 @@ body {
   outline-offset: -2px;
 }
 
-.cp-nav-item-current {
-  background: var(--gray-700);
+/* The page you are on. Ink alone carries it, with a rule under the label rather
+   than a filled block: a fill on a nav row that already highlights on hover
+   makes the current item look permanently hovered, and the member cannot tell
+   the two states apart. The underline is the one thing hover never does. */
+.cp-nav-item-current,
+.cp-nav-item-current:hover {
+  background: transparent;
+  color: var(--text-on-header);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 0 var(--gray-0);
 }
 
-.cp-nav-item-sell {
-  margin-left: var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--gold);
-  color: var(--gray-950);
+/* The tabs are one run; the trailing item is not one of them, so it takes the
+   space-between gap rather than sitting at the end of the queue. */
+.cp-nav-item-end {
+  margin-left: auto;
+}
+
+/* The spec sets the header's type at 13px and 11px, which the shelf's own rule
+   bans outright: nothing in the panel is 13px, because Vallejo's Footnote is and
+   the shelf steps it to 12/16. That rule was written for the shelf. This is the
+   host page's chrome and the numbers here are the design's own, so they stand.
+   Worth knowing the two surfaces now disagree by a pixel.
+   -------------------------------------------------------------------------- */
+
+/* Desktop keeps the nav row, so there is nothing for a hamburger to open. */
+.cp-menu {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-on-header);
+  cursor: pointer;
+}
+
+.cp-menu svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+}
+
+.cp-menu:focus-visible {
+  outline: 2px solid var(--border-focus-on-dark);
+  outline-offset: 2px;
+}
+
+/* Frame 1000006226: the logo, then 88px, then the search and the help link.
+   Held as one group so space-between only ever splits the bar in two. */
+.cp-utility-lead {
+  display: flex;
+  align-items: center;
+  gap: 88px;
+  min-width: 0;
+}
+
+/* Frame 1000006225: the search and the help link, 24px apart. Its own group so
+   the lead's 88px falls only between the logo and this pair, not inside it. */
+.cp-utility-find {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* Help sits in the utility bar, not the nav row. 24px off the search, which is
+   the gap the spec puts between them. */
+.cp-utility-help {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--gray-300);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cp-utility-help:hover {
+  color: var(--text-on-header);
+}
+
+/* The page you are on. Ink and weight only: there is no rule under a control in
+   a utility bar, and a fill here would make it the loudest thing in a row whose
+   job is to stay quiet. */
+.cp-utility-help-current,
+.cp-utility-help-current:hover {
+  color: var(--text-on-header);
   font-weight: 600;
 }
 
-.cp-nav-item-sell:hover {
-  background: var(--warning-300);
+/* Frame 1000006224: the region control and its divider, then the actions.
+   16 inside the region pair, 8 between the pairs, 12 between bell and account. */
+.cp-utility-actions {
+  gap: var(--space-3);
+}
+
+.cp-utility-actions .cp-utility-btn:first-child {
+  margin-right: var(--space-1);
+}
+
+/* Country and language read as one control, so the divider that used to sit
+   between them now separates the pair from the actions. 1px by 14px, which is
+   the spec's own rule. */
+.cp-utility-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--gray-700);
+}
+
+.cp-utility-btn {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--gray-300);
+}
+
+/* A count, not a dot. Bordered in the bar's own fill so the badge reads as
+   sitting on the bell rather than punched through it. */
+.cp-bell {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+
+.cp-bell[data-unread]::after {
+  content: attr(data-unread);
+  position: absolute;
+  top: 4px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border: 1px solid var(--gray-900);
+  border-radius: var(--radius-pill);
+  background: var(--error-600);
+  color: var(--gray-0);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 11px;
+}
+
+/* The account, named. A pill rather than a text button: it carries two lines and
+   an avatar, which is more than a label, and the fill is what holds them
+   together as one control. */
+.cp-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  height: 40px;
+  padding: var(--space-1) 10px var(--space-1) var(--space-2);
+  box-sizing: border-box;
+  border: 1px solid rgba(131, 134, 141, 0.1);
+  border-radius: var(--radius-pill);
+  background: var(--gray-800);
+  color: var(--text-on-header);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-enter);
+}
+
+.cp-account:hover {
+  background: var(--gray-700);
+}
+
+.cp-account:focus-visible {
+  outline: 2px solid var(--border-focus-on-dark);
+  outline-offset: 2px;
+}
+
+/* Vallejo's Avatar at XS24: gray-200 fill, gray-700 initials, semibold. The
+   component's own note says one letter under 32px, so this is the exception the
+   spec draws with two. */
+.cp-account-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--gray-200);
+  color: var(--gray-700);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+}
+
+.cp-account-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.cp-account-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.cp-account-plan {
+  color: var(--gray-300);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
 }
 
 /* --- Hero ------------------------------------------------------------------ */
@@ -825,18 +1065,115 @@ body {
    -------------------------------------------------------------------------- */
 
 @media (max-width: 1023px) {
-  .cp-utility {
-    flex-wrap: wrap;
+  /* The lead and find wrappers exist to hold the desktop bar's 88 and 24 gaps.
+     Below this width the bar wraps and the search takes its own row, so the two
+     groups step out of the layout entirely rather than being restyled: with
+     display: contents their children become flex items of .cp-utility again,
+     which is what every rule below is written against. */
+  .cp-utility-lead,
+  .cp-utility-find {
+    display: contents;
   }
 
+  .cp-utility {
+    flex-wrap: wrap;
+    height: auto;
+    padding: var(--space-4) var(--space-5);
+  }
+
+  /* The search drops to its own row, and gives up the fixed 500 it holds on
+     desktop: a width drawn for a 1440 bar is wider than the phone it lands on. */
   .cp-inventory-search {
     order: 3;
+    width: 100%;
     flex-basis: 100%;
-    max-width: none;
   }
 
   .cp-utility-actions {
     margin-left: auto;
+  }
+
+  /* Two lines of name and plan are the first thing to go: the pill still says
+     whose session this is with an avatar and a chevron, which is what the
+     mobile reference keeps of it. */
+  .cp-account {
+    width: 72px;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .cp-account-text {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  /* The search sits on its own band under the bar, in the nav row's fill, which
+     is the shape the mobile reference draws: dark chrome above, one field on a
+     lighter ground below, and no tabs at all. */
+  .cp-utility {
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .cp-menu {
+    display: inline-flex;
+  }
+
+  /* The tabs go with it: the reference has no nav row on a phone, and a row of
+     nine that scrolls sideways is a menu the member has to drag through. */
+  .cp-nav {
+    display: none;
+  }
+
+  /* Full-bleed, so the band runs edge to edge under the bar. flex-basis has to
+     go with it: at 100% it holds the content box and the negative margins pull
+     the element out from under its own width. */
+  .cp-inventory-search {
+    order: 3;
+    flex-basis: auto;
+    width: calc(100% + var(--space-4) * 2);
+    margin: var(--space-3) calc(var(--space-4) * -1) calc(var(--space-4) * -1);
+    padding: var(--space-3) var(--space-4);
+    box-sizing: border-box;
+    background: var(--gray-800);
+  }
+
+  /* The icon crosses to the right and moves inside the field. It is positioned
+     against .cp-inventory-search, which on this breakpoint is the band rather
+     than the field, so a left inset put it on the dark ground outside the white
+     box entirely. Held off the right edge by the band's padding plus the
+     field's own, which is where the reference draws it. */
+  .cp-inventory-icon {
+    left: auto;
+    right: calc(var(--space-4) + var(--space-4));
+    width: 20px;
+    height: 20px;
+    color: var(--text-secondary);
+  }
+
+  .cp-inventory-input {
+    height: 44px;
+    /* Room for the icon on the trailing side now, not the leading one. */
+    padding: 0 calc(var(--space-4) + 20px + var(--space-3)) 0 var(--space-4);
+    border-color: transparent;
+    border-radius: var(--radius-lg);
+    background: var(--gray-0);
+    font-size: 16px;
+  }
+
+  /* The tier ring, which the mobile reference shows and the desktop pill does
+     not. blue-300 is the spec's own #82ADFC. */
+  .cp-account-avatar {
+    box-shadow: 0 0 0 2px var(--blue-300);
+  }
+
+  /* "Need help?" and the region control belong to a bar that has no room for
+     them once the account pill and the bell are in. Both are in the menu the
+     hamburger opens on the real thing. */
+  .cp-utility-help,
+  .cp-utility-btn:not(.cp-bell),
+  .cp-utility-divider {
+    display: none;
   }
 }
 
