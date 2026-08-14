@@ -239,6 +239,21 @@
   line-height: 20px;
 }
 
+/* Equal halves, which is a deliberate override of Vallejo's modal-footer: the
+   component right-aligns its buttons at their natural widths, and that makes the
+   pair's proportions a function of how long the labels happen to be. Every
+   button pair in this shelf splits its row instead, so the two choices are
+   weighted the same whatever they are called and relabelling one cannot resize
+   the other. Same rule as .chat-escalate-actions. */
+.chat-confirm-card .modal-footer {
+  justify-content: stretch;
+}
+
+.chat-confirm-card .modal-footer .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .chat-avatar {
   flex: none;
   background: var(--interactive-selected-fill);
@@ -724,8 +739,11 @@
   animation: chat-typing var(--duration-pulse) var(--ease-linear) infinite;
 }
 
-.chat-escalate-dots span:nth-child(2) { animation-delay: 200ms; }
-.chat-escalate-dots span:nth-child(3) { animation-delay: 400ms; }
+/* These three are the only children of their wrapper, so nth-child is correct
+   here. Written as sibling chains anyway, to match .chat-typing-dot and so that
+   adding anything before them cannot silently reorder the wave. */
+.chat-escalate-dots span + span { animation-delay: 200ms; }
+.chat-escalate-dots span + span + span { animation-delay: 400ms; }
 
 
 /* Article links a bot answer can hand off to. No rule above them and no
@@ -790,8 +808,14 @@
   animation: chat-typing var(--duration-pulse) var(--ease-linear) infinite;
 }
 
-.chat-typing-dot:nth-child(2) { animation-delay: 200ms; }
-.chat-typing-dot:nth-child(3) { animation-delay: 400ms; }
+/* Counted from each other, not from the start of the bubble. nth-child counts
+   every sibling, and the bubble's first child is the phase label (or, on an
+   agent turn, the screen-reader line), so :nth-child(2) and (3) were landing on
+   the first and second dots and leaving the third at 0ms. The wave ran 200, 400,
+   0: still motion, but not left to right. Adjacent-sibling chains count only
+   dots, so the order holds whatever precedes them. */
+.chat-typing-dot + .chat-typing-dot { animation-delay: 200ms; }
+.chat-typing-dot + .chat-typing-dot + .chat-typing-dot { animation-delay: 400ms; }
 
 @keyframes chat-typing {
   0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }

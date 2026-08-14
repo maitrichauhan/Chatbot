@@ -196,13 +196,25 @@
     daystamp.hidden = isEmpty;
   }
 
-  function showTyping() {
+  /* Two waits, two signals. Cogent narrates its own, because a machine pause is
+     work the member cannot see and the phase says what is being done. A person
+     does not narrate: Maya is composing a sentence, not fetching an account, and
+     a human turn labelled "Thinking" reads as the bot still holding the line.
+     The dots stay for both. They are the only evidence someone is still there,
+     and that matters more for the person, whose delay is unpredictable, than for
+     Cogent, whose reply is quick and certain. What a person's dots do not get is
+     a caption: dots alone are the convention every support chat uses for a human,
+     and the name is already in the header two lines up. */
+  function showTyping(role) {
+    const isAgent = role === 'agent';
     const li = document.createElement('li');
-    li.className = 'chat-msg chat-msg-bot chat-typing';
+    li.className = 'chat-msg chat-msg-' + (isAgent ? 'agent' : 'bot') + ' chat-typing';
     li.id = 'chat-typing';
     li.innerHTML =
       '<div class="chat-bubble">' +
-      '<span class="chat-typing-label">' + KB.THINKING[0] + '</span>' +
+      (isAgent
+        ? '<span class="sr-only">' + KB.ESCALATION.agent.name + ' is typing</span>'
+        : '<span class="chat-typing-label">' + KB.THINKING[0] + '</span>') +
       '<span class="chat-typing-dot"></span>' +
       '<span class="chat-typing-dot"></span>' +
       '<span class="chat-typing-dot"></span>' +
@@ -211,11 +223,13 @@
     log.appendChild(li);
     scrollToLatest();
 
+    window.clearInterval(thinkingTimer);
+    if (isAgent) return;
+
     /* Walk the phases while the reply composes. A short answer lands on the
        first one and never advances, which is correct: it did not take longer. */
     const label = li.querySelector('.chat-typing-label');
     let phase = 0;
-    window.clearInterval(thinkingTimer);
     thinkingTimer = window.setInterval(function () {
       phase += 1;
       if (phase >= KB.THINKING.length) {
@@ -398,10 +412,28 @@
     return reducedMotion.matches ? 0 : 420 + Math.min(message.length * 12, 480);
   }
 
+  /* A person is slower than a lookup, and the gap is most of what sells the
+     handoff: Cogent answering in 600ms and Maya answering in 600ms are the same
+     entity with two names on it. So the agent's wait is built from what a person
+     actually does, reading the question and then typing an answer, and scales
+     with the reply they are typing rather than with the message they were sent.
+     Compressed, not literal. Real typing is nearer 3 characters a second, which
+     would put a one-line reply past fifteen seconds: true to life and useless to
+     sit through. This lands between about 1.5 and 4 seconds, long enough to feel
+     like someone at a keyboard and short enough to demo.
+     Reduced motion still skips the wait, matching thinkingDelay: the setting is
+     about movement, and the dots are the movement. */
+  function agentDelay(message, answer) {
+    if (reducedMotion.matches) return 0;
+    const reading = Math.min(message.length * 8, 500);
+    const typing  = Math.min(answer.length * 30, 2800);
+    return 1200 + reading + typing;
+  }
+
   /* Runs a turn as `role` after a typing pause. */
   function respond(role, delay, build) {
     window.clearTimeout(pendingReply);
-    showTyping();
+    showTyping(role);
     pendingReply = window.setTimeout(function () {
       hideTyping();
       build(role);
@@ -413,7 +445,7 @@
     if (mode === 'agent') {
       const line = KB.ESCALATION.replies[replyIndex % KB.ESCALATION.replies.length];
       replyIndex += 1;
-      respond('agent', thinkingDelay(message), function (role) {
+      respond('agent', agentDelay(message, line), function (role) {
         addMessage(role, line);
       });
       return;
@@ -582,6 +614,9 @@
       btn.type = 'button';
       btn.dataset.action = spec.action;
       btn.textContent = spec.label;
+      /* The visible label leans on the card's title for its subject; the
+         accessible name does not get to assume that context. */
+      if (spec.aria) btn.setAttribute('aria-label', spec.aria);
       btn.addEventListener('click', function () {
         if (spec.action === 'connect') connectAgent();
         else {
@@ -700,7 +735,15 @@
       window.clearTimeout(queueHeartbeat);
       collapseEscalate(function () {
         addNote(KB.ESCALATION.received(KB.ESCALATION.agent.name));
-        addMessage('agent', KB.ESCALATION.greeting(KB.ESCALATION.agent.name));
+        /* The opener types like everything else Maya sends. Landing it in the
+           same frame as the join note was the other place the person read as a
+           script firing: nobody joins a chat and has a sentence already on the
+           screen. Shorter than a real reply, and no reading time in it, because
+           the opener is the one line an agent has ready before they read
+           anything. */
+        respond('agent', reducedMotion.matches ? 0 : 1400, function (role) {
+          addMessage(role, KB.ESCALATION.greeting(KB.ESCALATION.agent.name));
+        });
       });
       /* The exit lives in the header now, so the chip row is free to keep
          suggesting things during the agent chat. */

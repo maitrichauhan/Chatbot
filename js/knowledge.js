@@ -149,11 +149,32 @@ window.COPART_KB = (function () {
        which way we'd lean. The card states its own subject now, so the offer is
        no longer carried entirely by a button label. */
     offerTitle: 'Talk to a live agent',
+    /* Short labels, because the two lines above them already carry the subject:
+       the title names the live agent and the wait line names the wait, so the
+       buttons were repeating both back. "Wait for live agent" and "Keep asking
+       Cogent" filled 134px of a 148px half-row, which is what made the pair read
+       as crammed rather than as two choices.
+       Dropping the noun does not break the one-noun rule: that rule bans a
+       competing word for the people on a control, and these name no one. The
+       full phrase stays as the accessible name, since a screen reader reaching
+       the button does not necessarily carry the title with it.
+       "Cancel" was rejected once, on the grounds that it cancelled nothing and
+       read as leaving the conversation. That objection was raised when the card
+       had no title and the buttons carried the whole offer. The title now names
+       what is being cancelled, and the queue state's "Cancel request" makes the
+       pair read as one back-out at two stages. The accessible name still says
+       what actually happens, since "Cancel" alone does not.
+
+       Dismiss first, connect second: the primary sits on the right, which is
+       where this shelf already puts it in the end-chat confirmation and where
+       a member's eye lands last before committing. Order here is presentation
+       only. showQueue() finds the button it collapses by [data-action], not by
+       position, so the morph is unaffected by the swap. */
     offerActions: [
-      { label: 'Wait for live agent', action: 'connect', variant: 'btn-primary' },
-      /* Was "Cancel", which cancelled nothing: the handler keeps asking Cogent.
-         Beside "Wait for live agent" it read as leaving the conversation. */
-      { label: 'Keep asking Cogent', action: 'dismiss', variant: 'btn-secondary' }
+      { label: 'Cancel', aria: 'Cancel and keep asking Cogent',
+        action: 'dismiss', variant: 'btn-secondary' },
+      { label: 'Wait', aria: 'Wait for a live agent',
+        action: 'connect', variant: 'btn-primary' }
     ],
 
     connecting: 'Connecting you to a live agent',
