@@ -1131,6 +1131,31 @@
     if (!wrapUp) return;
     (isModal() ? footer : body).appendChild(wrapActions);
     wrapActions.classList.toggle('is-docked', isModal());
+    layoutWrapActions();
+  }
+
+  /* Submit and "Start new chat" arrange differently by form.
+     In the sheet they share a row, the secondary on the left and the primary on
+     the right, which is the order every other pair in this shelf takes. Docked
+     on a phone the two were a stack of full-width buttons pinned across the
+     bottom, and a quiet button directly under a primary one at the same width
+     reads as a second, lesser submit rather than a way out. Side by side they
+     are plainly two different things, and the bar costs one row instead of two.
+     In the popup they stay stacked and the exit stays quiet: there is no pinned
+     bar to pay for there, and the actions read as the end of the form.
+     Order is set in the DOM rather than with `order`, so focus follows what the
+     eye follows. Only the survey's own pair carries data-act, so the post-submit
+     Close / Start new chat pair falls through untouched: it is already a row. */
+  function layoutWrapActions() {
+    const submit = wrapActions.querySelector('[data-act="submit"]');
+    const newChat = wrapActions.querySelector('[data-act="new"]');
+    if (!submit || !newChat) return;
+
+    const docked = wrapActions.classList.contains('is-docked');
+    wrapActions.classList.toggle('is-pair', docked);
+    newChat.className = 'btn btn-md ' + (docked ? 'btn-secondary' : 'btn-quiet');
+    wrapActions.appendChild(docked ? newChat : submit);
+    wrapActions.appendChild(docked ? submit : newChat);
   }
 
   /* One header control, three states: absent while Cogent is answering, "End
@@ -1362,18 +1387,20 @@
     submit.type = 'button';
     submit.textContent = S.submit;
     submit.disabled = true;
+    submit.dataset.act = 'submit';
     submit.addEventListener('click', function () {
       answerSurvey(answers, comments.value.trim());
     });
 
-    /* Quiet, under Submit. Leaving is always available and never the thing being
-       asked for, so it takes the lightest weight the system has and sits after
-       the primary rather than beside it: side by side at equal width, two
-       full-width buttons read as a choice between them. */
+    /* Weight and position are set by layoutWrapActions, which reads the
+       breakpoint: quiet and stacked under Submit in the popup, secondary and
+       beside it in the sheet. Built in the desktop arrangement, since that is
+       what the class here says and layoutWrapActions runs before paint. */
     const newChat = document.createElement('button');
     newChat.className = 'btn btn-quiet btn-md';
     newChat.type = 'button';
     newChat.textContent = KB.ESCALATION.newChatLabel;
+    newChat.dataset.act = 'new';
     newChat.addEventListener('click', startNewChat);
 
     wrapActions.innerHTML = '';

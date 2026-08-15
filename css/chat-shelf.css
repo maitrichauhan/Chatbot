@@ -785,10 +785,11 @@
   width: 100%;
 }
 
-/* Two real choices rather than an action and an escape, so they take the row the
-   way every other pair in this shelf does: equal halves, primary on the right.
-   Stacking them would have made Close look like a footnote to Start new chat
-   when it is the more likely of the two. */
+/* Equal halves, secondary on the left and primary on the right, which is the
+   order every pair in this shelf takes. Worn by both pairs the wrap-up puts in
+   this bar: Close / Start new chat always, and Submit / Start new chat once the
+   bar is docked. Stacking either one made the left-hand button read as a
+   footnote to the right rather than as the other of two choices. */
 .chat-wrapup-actions.is-pair {
   flex-direction: row;
 }
