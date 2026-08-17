@@ -130,11 +130,14 @@ window.COPART_KB = (function () {
        you and stops. That asymmetry is deliberate and is what Gemini does: a
        good answer needs no explanation, and a bad one is only useful if we know
        which way it was bad.
-       Five reasons, and they are ours rather than Gemini's: "offensive" and
+       Four reasons, and they are ours rather than Gemini's: "offensive" and
        "personalisation" describe a general assistant, and the ways this one
-       fails a member are being wrong, being off-topic, being unclear, or being
-       out of date. "Other" catches the rest without pretending the list is
-       complete.
+       fails a member are being wrong, being off-topic, or being unclear.
+       "Out of date" was a fifth and is gone: a member cannot tell a stale answer
+       from a wrong one, so it collected the same votes as "Not accurate" while
+       reading like a question about our documentation rather than about the
+       answer they just got. "Other" catches the rest without pretending the list
+       is complete.
        These are Chips, but they are not suggestions, so CHIP_LIMIT does not
        apply: a suggestion chip is a thing the member could say, and capping
        those at three keeps the row from reading as a menu. This is a menu. */
@@ -146,7 +149,6 @@ window.COPART_KB = (function () {
         'Not accurate',
         'Didn’t answer my question',
         'Hard to understand',
-        'Out of date',
         'Other'
       ],
       /* "Other" is the one reason that says nothing on its own, so it is the one

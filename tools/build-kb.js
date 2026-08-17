@@ -42,6 +42,19 @@ const STRUCTURAL = new RegExp(CONTENT_HEAD.source + '|' + INTERNAL_HEAD.source, 
    title, with no subhead to catch it. Matched by shape instead. */
 const BOILERPLATE = /^(the purpose of this (document|process|sop)\b|the scope (includes|covers|of this)\b|this (document|process|sop) (covers|includes|provides|outlines)\b|the scope includes\b)/i;
 
+/* How the source lays a Q&A out on a page, which is not part of what the member
+   asked or of the answer. Questions are written "**Q: ...**" in one topic and
+   enumerated "**1- ...**" or "**2. ...**" in several; the answer under either
+   opens with "A: ". All of it is member-facing here, so it leaked twice over: a
+   bubble that opened "A: Yes, if they are at the same yard" and a suggestion
+   chip reading "Q: What if I'm late?".
+   A letter is matched only against a colon, never a full stop, because "A." "B."
+   "C." in this source is a lettered list of tracking methods and its first item
+   is not an answer. The enumerator is capped at two digits so that a question
+   opening with a year or a dollar figure keeps it. */
+const QUESTION_MARKER = /^(?:Q\s*:|\d{1,2}\s*[-.)])\s+/;
+const ANSWER_MARKER = /^A\s*:\s+/;
+
 /* Document metadata left over from the internal wiki: the author's name, and a
    repeat of the topic title, both sitting as bare lines under the heading. */
 const AUTHORS = new Set(['aaron trent']);
@@ -66,6 +79,18 @@ function stripInternal(lines, sectionTitle) {
     if (line && isMetadata(line, sectionTitle)) return;
     out.push(raw);
   });
+  return out;
+}
+
+/* The first non-empty line only. "A:" opens the answer, so a later line that
+   begins that way is content rather than notation. */
+function stripAnswerMarker(lines) {
+  const out = lines.slice();
+  for (let i = 0; i < out.length; i++) {
+    if (!out[i].trim()) continue;
+    out[i] = out[i].replace(ANSWER_MARKER, '');
+    break;
+  }
   return out;
 }
 
@@ -181,7 +206,7 @@ sectionBlocks.forEach(function (block) {
     const q = line.trim().match(/^\*\*(.+?)\*\*$/);
     if (q) {
       chunks.push(current);
-      current = { question: q[1].trim(), lines: [] };
+      current = { question: q[1].trim().replace(QUESTION_MARKER, ''), lines: [] };
       return;
     }
     current.lines.push(line);
@@ -189,7 +214,7 @@ sectionBlocks.forEach(function (block) {
   chunks.push(current);
 
   chunks.forEach(function (chunk) {
-    const lines = stripInternal(chunk.lines, title);
+    const lines = stripAnswerMarker(stripInternal(chunk.lines, title));
     const html = toHtml(lines);
     const text = toText(lines);
     if (!text) return;

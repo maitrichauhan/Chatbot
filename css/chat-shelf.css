@@ -1349,6 +1349,22 @@
   display: none;
 }
 
+/* While the reasons card is open, the suggestion row stands down. The card asks
+   a question and its own chips are the answers, so a second row of chips right
+   under it offered two sets of the same control doing two unrelated things: one
+   set answers "what went wrong?", the other changes the subject. The card has
+   the floor until it is answered or dismissed.
+   Matched off the card's presence in the log rather than a class the open and
+   close paths both have to remember, so the row comes back on its own however
+   the card leaves: a reason picked, the close button, a vote on another answer,
+   or the log being cleared out from under it.
+   Not the [hidden] attribute, which belongs to setSuggestions: it records
+   whether there are chips at all, and borrowing it here would make closing the
+   card guess at a state it does not own. */
+#chat-log:has(.chat-rate-reasons) ~ .chat-suggestions {
+  display: none;
+}
+
 /* Flat, not raised, everywhere in the shelf. Vallejo gives Chip a key edge at
    rest and lifts it on hover, which suits a chip sitting on a page as a control.
    Every chip here is inside the transcript, among unenclosed text or on a card,

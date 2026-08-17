@@ -41,6 +41,7 @@ two places. Do not quietly revert them.
 | **Vallejo has no star, so the shelf drew one** | `#icon-star` / `#icon-star-filled`, page-local in `index.html` beside the other three, to the system's own icon conventions: 24px box, `currentColor`, 1.5 stroke with round joins for the outline, solid fill for the on state, matching the `icon-heart` pair. `vendor/icons.svg` stays untouched. The shelf may extend the system; it does not edit it. |
 | **No required asterisk, ever** | Vallejo says so in the source, beside `.field-optional`: "(Optional)" is plain inline text, NEVER a required star. So the optional field is the one marked and everything else is required by default. In the wrap-up panel a disabled Submit carries what the reference's red asterisks were carrying. |
 | **At most 3 suggestion chips at once** | `CHIP_LIMIT` in `chat.js` caps every source, so the greeting, the fallbacks and the KB chips are all held to it. Five wrapped onto four rows in the popup and read as a menu rather than a nudge. |
+| **The reasons card has the floor** | While "What went wrong?" is open, the suggestion row is hidden. The card asks a question and its own chips are the answers; a second row under it offered two sets of the same control doing unrelated things. One CSS rule off the card's presence in the log, not a class the open and close paths both have to remember, so the row returns however the card leaves. |
 | **"End chat" is a header control, not a chip** | The chip row is for things the member could *say*; ending a session is not one. It lives in `.shelf-header`, secondary at SM, shown in agent mode only. |
 | **Timestamps show the time only** | No "Cogent ·" / "You ·" prefix. Speaker goes in as `sr-only` text, since bubble shape and side do not reach a screen reader. |
 | **Sentence case** | Kept even though the live Copart page uses Title Case. Vallejo mandates it. |
@@ -148,5 +149,30 @@ node tools/build-kb.js ~/Downloads/knowledge-base.md
 
 The parser strips what is written for the people maintaining the document rather than for
 members: "Process purpose" and "Process scope" blocks, the author byline, and the topic title
-echoed under its own heading. If a new source drops those conventions, check the output for
-leakage before shipping: `grep -i "purpose of this document" js/kb-data.js` should be empty.
+echoed under its own heading.
+
+It also strips the source's **Q&A notation**, which is page layout rather than content: a
+question written `**Q: ...**` or enumerated `**1- ...**` / `**2. ...**`, and the `A: ` opening
+the answer under it. Both strings are member-facing, so this leaked twice over: a bubble that
+opened "A: Yes, if they are at the same yard" and a suggestion chip reading "Q: What if I'm
+late?". 27 questions and 11 answers carried it.
+
+Two traps if you touch that code. A letter is matched only against a **colon**, never a full
+stop, because `A.` `B.` `C.` in this source is a lettered list of tracking methods whose first
+item is not an answer. And the enumerator is capped at two digits so a question opening with a
+year or a dollar figure keeps it. The `A:` strip applies to the first non-empty line of an
+answer only, since that is where the notation lives and a later line beginning that way is
+content.
+
+Check the output for leakage before shipping. All three should be empty:
+
+```bash
+grep -i "purpose of this document" js/kb-data.js
+grep -oE '"question":"(Q *:|[0-9]{1,2} *[-.)]) ' js/kb-data.js
+grep -oE '"html":"<p>A *: ' js/kb-data.js
+```
+
+Rebuilding is deterministic, so the safest way to review a parser change is to keep a copy of
+`js/kb-data.js`, rebuild, and diff: before this change the current parser reproduced the
+committed file byte for byte, which is what made it obvious that the only entries the fix
+touched were the 38 it was meant to.
