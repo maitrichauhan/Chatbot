@@ -52,9 +52,16 @@ two places. Do not quietly revert them.
 
 **Two forms.** Popup is the desktop default: a 400×720 card above the launcher, **non-modal**
 (no scrim, page not `inert`, not `aria-modal`, Tab can leave). That is the point of a popup and
-the reason it carries no scrim. Below 600px it is overridden by a **bottom sheet** at 88dvh,
-which is modal, has no handle and no drag. `applyModality()` in `chat.js` keeps the two
-consistent, and now does nothing but read the breakpoint.
+the reason it carries no scrim. Below 600px it is overridden by a **full-height sheet** at
+100dvh, square-cornered, which is modal, has no handle and no drag. `applyModality()` in
+`chat.js` keeps the two consistent, and now does nothing but read the breakpoint.
+
+The sheet stopped at 88dvh until it did not. The strip of page it left above bought nothing on
+a phone: too short to read, too thin to aim at, and inert anyway because the sheet is modal.
+The transcript is the one thing here that always wants more room. At full height the leading
+corners square off, since rounded corners are for a sheet that shows something behind them, and
+the shelf takes `env(safe-area-inset-top)` so its header clears a notch the way the footer
+already cleared the home indicator.
 
 There used to be a third, an **expanded** 420px full-height Shelf panel behind a header toggle.
 It is gone. Expand asked the member to manage a window instead of asking their question, it was

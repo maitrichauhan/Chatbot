@@ -52,10 +52,9 @@ sticky header and footer, with `.shelf-body` as the only scroll region. `.shelf-
 set from `chat.js` so the header and footer hairlines appear only once the conversation
 overflows.
 
-Below 600px it becomes a **bottom sheet**: anchored to the bottom edge, stopping at 88dvh so
-the page still shows above the scrim, with the leading corners rounded to `--radius-2xl`. It
-slides up from the edge the launcher sits on. Close is the only way out, with no handle and no
-drag.
+Below 600px it becomes a **full-height sheet**: the whole viewport at 100dvh, square-cornered,
+padded by `env(safe-area-inset-top)` so the header clears a notch. It slides up from the edge
+the launcher sits on. Close is the only way out, with no handle and no drag.
 
 Chips, Textarea, Button, Avatar, and Icon Button are used as shipped. Everything else
 resolves to a token: no raw hex outside the Copart brand marks in the page header.
