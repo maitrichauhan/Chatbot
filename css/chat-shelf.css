@@ -586,10 +586,25 @@
 
 /* Keyboard gets it too. A tooltip that only answers a mouse is a tooltip half
    the people who need it cannot reach. */
-.chat-rate-btn:hover .chat-rate-tip,
 .chat-rate-btn:focus-visible .chat-rate-tip {
   opacity: 1;
   visibility: visible;
+}
+
+/* Hover, only where hovering exists. A touch screen has no hover to answer:
+   tapping sets :hover and leaves it set, so "Bad response" opened on the press
+   and then sat over the transcript until something else was tapped, labelling a
+   button the member had already finished with.
+   Gated on the capability rather than on a width, so a narrow desktop window
+   keeps the tooltip and a touch laptop loses it, which is the way round that
+   matches who can actually use it. Nothing is lost by hiding it: the same words
+   are on the button as aria-label, which is where a screen reader reads them
+   from either way. */
+@media (hover: hover) {
+  .chat-rate-btn:hover .chat-rate-tip {
+    opacity: 1;
+    visibility: visible;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
