@@ -943,7 +943,7 @@
     showQueue();
 
     /* Reassurance once the wait stops feeling brief. Real threshold, so under
-       the scripted 2.6s handoff below it never fires: lengthen that wait to see
+       the scripted 3.6s handoff below it never fires: lengthen that wait to see
        it. Kept even under reduced motion, because this one is information
        rather than decoration. */
     window.clearTimeout(queueHeartbeat);
@@ -952,7 +952,10 @@
       if (line) line.textContent = KB.ESCALATION.stillWaiting;
     }, 45000);
 
-    const wait = reducedMotion.matches ? 400 : 2600;
+    /* The reduced-motion path stays short. It is there to get someone who has
+       asked for less movement past a wait that is only scenery, and a second
+       spent on realism is exactly what they opted out of. */
+    const wait = reducedMotion.matches ? 400 : 3600;
     window.clearTimeout(pendingReply);
     pendingReply = window.setTimeout(function () {
       mode = 'agent';
