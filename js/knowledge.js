@@ -318,8 +318,14 @@ window.COPART_KB = (function () {
 
       /* Both fake. No file is written and no mail is sent: see the note in
          CLAUDE.md. They behave as though they worked, which is how every other
-         stub in this prototype behaves, and the receipt is a status note so
-         nothing claims to be a real delivery in a real inbox. */
+         stub in this prototype behaves.
+         The address is a placeholder on the RFC 2606 reserved domain, and it is
+         deliberately not a copart.com one: a receipt naming a plausible internal
+         mailbox is the kind of fake that gets mistaken for a real integration.
+         It is the member's own address in the real thing, read from the session
+         rather than written here, and it matches the name in the page header so
+         the demo does not contradict itself. */
+      memberEmail: 'a.castellano@example.com',
       transcript: {
         heading: 'Chat transcript',
         /* Accessible names now, not visible labels: the controls are icon-only,
@@ -328,7 +334,10 @@ window.COPART_KB = (function () {
         download: 'Download transcript',
         email: 'Email transcript to me',
         downloaded: 'Transcript downloaded',
-        emailed: 'Transcript sent to your email'
+        /* Naming the address is the whole point of the receipt: "sent to your
+           email" tells a member nothing they can check, and the one thing they
+           would want to know is which of their addresses it went to. */
+        emailed: function (address) { return 'Transcript sent to ' + address; }
       },
 
       scale: { low: 'Poor', high: 'Excellent' },

@@ -1184,6 +1184,11 @@
      thing the system has no component for.
      -------------------------------------------------------------------------- */
 
+  /* How long a transcript receipt stays up. Long enough to read a line and an
+     address without hurrying, short enough that it is gone before the member
+     finishes the ratings under it. */
+  const RECEIPT_MS = 4000;
+
   /* One panel, so one counter is enough to keep every id in it unique. Reusing a
      fixed id would collide if a member ran a second agent chat in one session. */
   let surveyCount = 0;
@@ -1212,6 +1217,42 @@
        textarea need the full width; two 32px buttons do not, and putting them
        on the label's line saves a row of height on the tallest screen in the
        shelf. */
+    /* The receipt for the two transcript actions, directly above the box they
+       belong to. It used to be a status note appended to the bottom of the log,
+       which put the answer to a button press several inches from the button and
+       left it there for the rest of the session, so two presses stacked two
+       permanent badges under an unrelated question.
+       One slot, reused: pressing the other button retitles it and restarts the
+       clock rather than adding a second alert. */
+    /* role="status" lives on this wrapper, which is never removed, rather than on
+       the alert inside it. A live region has to be in the document before its
+       contents change to be announced reliably; hidden while empty via CSS
+       :empty, so it costs no space and still keeps its place in the tree. */
+    const receipt = document.createElement('div');
+    receipt.className = 'chat-survey-receipt';
+    receipt.setAttribute('role', 'status');
+
+    let receiptTimer = null;
+    function showReceipt(text) {
+      window.clearTimeout(receiptTimer);
+      /* Replaced rather than retyped, so pressing a button twice announces
+         twice: same text written over itself is not a change to announce. */
+      receipt.textContent = '';
+      const alert = document.createElement('div');
+      alert.className = 'alert alert-success';
+      /* Text only, no .alert-title: Vallejo sets that at 15px and nothing in
+         this shelf is 15px. .alert-text is already 14/20. */
+      alert.innerHTML =
+        '<svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+          '<use href="#icon-check-circle"></use></svg>' +
+        '<div class="alert-body"><p class="alert-text"></p></div>';
+      alert.querySelector('.alert-text').textContent = text;
+      receipt.appendChild(alert);
+      receiptTimer = window.setTimeout(function () {
+        receipt.textContent = '';
+      }, RECEIPT_MS);
+    }
+
     const transcriptBox = document.createElement('div');
     transcriptBox.className = 'chat-survey-transcript';
 
@@ -1228,7 +1269,7 @@
     transcriptRow.setAttribute('aria-labelledby', uid + '-transcript');
 
     [['download', S.transcript.download, S.transcript.downloaded, '#icon-download'],
-     ['email',    S.transcript.email,    S.transcript.emailed,    '#icon-mail']
+     ['email',    S.transcript.email,    S.transcript.emailed(S.memberEmail), '#icon-mail']
     ].forEach(function (spec) {
       /* Vallejo's Icon Button, in the interactive hue rather than its tertiary
          default: that default is drawn for a close X, and these two are actions
@@ -1245,9 +1286,13 @@
       btn.title = spec[1];
       btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="' +
         spec[3] + '"></use></svg>';
+      /* Not disabled after the first press. Downloading a copy and then wanting
+         another, or mailing it once the receipt has scrolled past, are both
+         ordinary; a control that spends itself makes the member start the whole
+         chat again to get a second copy. The receipt is the feedback, and it
+         restarts on every press. */
       btn.addEventListener('click', function () {
-        btn.disabled = true;
-        addNote(spec[2]);
+        showReceipt(spec[2]);
       });
       transcriptRow.appendChild(btn);
     });
@@ -1414,6 +1459,7 @@
     placeWrapActions();
 
     card.appendChild(title);
+    card.appendChild(receipt);
     card.appendChild(transcriptBox);
     card.appendChild(fields);
     card.appendChild(commentField);

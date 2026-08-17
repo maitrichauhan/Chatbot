@@ -45,9 +45,14 @@
 
   width: 400px;
   /* Tall enough to hold a real exchange without scrolling on the first turn.
-     The max-height clamps it on short viewports: the launcher it sits above is
-     60px, plus a gap under it and a matching one at the top. */
-  height: 720px;
+     780 rather than the 720 it was: the knowledge base answers are long, several
+     run past a screen on their own, and the extra 60px is another two or three
+     lines of one before the member has to scroll.
+     The max-height still clamps it on short viewports, so this is a ceiling and
+     not a promise: the launcher it sits above is 60px, plus a gap under it and a
+     matching one at the top. Below roughly a 904px viewport the clamp wins and
+     the panel is as tall as the window allows either way. */
+  height: 780px;
   max-height: calc(100dvh - 60px - var(--space-4) * 4);
 
   border-radius: var(--radius-2xl);
@@ -739,6 +744,18 @@
 }
 
 .chat-survey-done .alert-icon {
+  fill: none;
+}
+
+/* The transcript receipt, sitting above the box whose buttons raise it. The node
+   stays in the document even with nothing in it, so its role="status" keeps its
+   place in the accessibility tree between presses; :empty is what keeps it from
+   costing a row of height and a card gap while it waits. */
+.chat-survey-receipt:empty {
+  display: none;
+}
+
+.chat-survey-receipt .alert-icon {
   fill: none;
 }
 

@@ -101,8 +101,15 @@ Say so when it comes up. Do not let these be mistaken for working features.
 - **The live agent** is scripted. No backend, no queue, no person. Replies cycle through four lines.
 - **Every link** goes nowhere, on purpose.
 - **Transcript "Download" and "Email it to me"** in the wrap-up panel write no file and
-  send no mail. They disable themselves and post a status note, which is how every other
-  stub here behaves, but nothing lands in a real inbox.
+  send no mail. Each raises a success Alert above the transcript box for 4 seconds, which is
+  how every other stub here behaves, but nothing lands in a real inbox. Neither button
+  disables: wanting a second copy is ordinary, and a control that spends itself would make
+  the member start another chat to get one.
+- **The member's email address**, `survey.memberEmail` in `knowledge.js`, named in the mail
+  receipt. It is on the RFC 2606 reserved `example.com` and deliberately not a `copart.com`
+  address: a receipt naming a plausible internal mailbox is the kind of fake that gets
+  mistaken for a real integration. In the real thing it is the member's own, read from the
+  session. It matches the name in the page header so the demo does not contradict itself.
 - **The survey ratings and comment** go to `console.info` and nowhere else.
 - **Per-answer thumbs** and the reason behind a thumbs down go to `console.info` too.
 - **`PAGES` hrefs** are placeholder routes. Real member portal URLs swap in one place.
