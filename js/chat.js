@@ -619,6 +619,11 @@
        request the member is waiting on. Only the cancel button does that. */
     if (mode !== 'queued') clearEscalate();
 
+    /* Same reasoning for the lot picker, and no exception needed: anything the
+       member types once it is up settles the question it was asking, whether
+       that is the number itself or a change of subject. */
+    clearLots();
+
     /* An action chip performs its action instead of posting as a turn, "End
        chat" is not something the member said. */
     const action = fromChip && chipAction(message);
@@ -715,6 +720,9 @@
       respond('bot', thinkingDelay(message), function (role) {
         addMessage(role, intent.body, intent.links);
         setSuggestions(intent.chips);
+        /* Only the two intents that cannot answer without a lot number get the
+           picker, which is exactly the set that sets pendingLookup. */
+        if (pendingLookup) renderLotPicker(pendingLookup);
       });
       return;
     }
@@ -865,6 +873,103 @@
   function clearEscalate() {
     const block = document.getElementById('chat-escalate');
     if (block) block.remove();
+  }
+
+  /* --- Lot picker -------------------------------------------------------------
+     "Which lot?" answered by pointing instead of typing. Shown under the title
+     and transport answers, which are the only two intents that need a lot
+     number before they can say anything useful.
+     Buttons, not radios. A radio means "choose one, then something happens to
+     your choice", and it carries a selected state worth looking at because the
+     acting comes later. Here the click is the answer: the row is pressed, the
+     picker goes, and the status arrives. Nothing is ever in a chosen-and-waiting
+     state, so there was nothing for a radio or a selected outline to show.
+     The spoken name is set explicitly, not left to the subtree: see rowLabel in
+     knowledge.js for why the three visible lines do not make a reliable one.
+     ------------------------------------------------------------------------- */
+
+  function clearLots() {
+    const block = document.getElementById('chat-lots');
+    if (block) block.remove();
+  }
+
+  function renderLotPicker(want) {
+    clearLots();
+
+    const block = document.createElement('li');
+    block.className = 'chat-lots';
+    block.id = 'chat-lots';
+
+    /* A named group, so a screen reader landing on the third button still knows
+       what the three of them are. Not a fieldset: that is for inputs being
+       filled in, and these are three actions. */
+    const group = document.createElement('div');
+    group.className = 'chat-lots-group';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', KB.LOT_PICKER.legend);
+
+    KB.LOTS.forEach(function (item) {
+      const row = document.createElement('button');
+      row.className = 'chat-lot';
+      row.type = 'button';
+      row.setAttribute('aria-label', KB.LOT_PICKER.rowLabel(item));
+
+      /* The photo is decoration standing in for one: a silhouette on a wash, not
+         a vehicle. aria-hidden because the three lines beside it are what
+         actually identify the row, and "image" on a placeholder is noise. */
+      const photo = document.createElement('span');
+      photo.className = 'chat-lot-photo';
+      photo.setAttribute('aria-hidden', 'true');
+      photo.innerHTML = '<svg viewBox="0 0 24 24"><use href="#icon-car"></use></svg>';
+
+      const body = document.createElement('span');
+      body.className = 'chat-lot-body';
+
+      const number = document.createElement('span');
+      number.className = 'chat-lot-number';
+      number.textContent = KB.LOT_PICKER.lotPrefix + ' ' + item.lot;
+
+      const vehicle = document.createElement('span');
+      vehicle.className = 'chat-lot-vehicle';
+      vehicle.textContent = item.vehicle;
+
+      const where = document.createElement('span');
+      where.className = 'chat-lot-where';
+      where.textContent = item.where;
+
+      body.appendChild(number);
+      body.appendChild(vehicle);
+      body.appendChild(where);
+
+      row.appendChild(photo);
+      row.appendChild(body);
+
+      row.addEventListener('click', function () {
+        answerLot(item, want);
+      });
+
+      group.appendChild(row);
+    });
+
+    block.appendChild(group);
+    log.appendChild(block);
+    scrollToLatest();
+  }
+
+  /* Picking a lot reads as the member saying the number, because that is what it
+     is: the same turn they would have typed, and then the same answer. Echoing it
+     as a member bubble keeps the transcript readable afterwards, where a bare
+     status with no question above it would not be. */
+  function answerLot(item, want) {
+    clearLots();
+    pendingLookup = null;
+    missStreak = 0;
+    addMessage('member', escapeToParagraph(
+      KB.LOT_PICKER.lotPrefix + ' ' + item.lot));
+    respond('bot', thinkingDelay(item.vehicle), function (role) {
+      addMessage(role, KB.LOT_NUMBER.reply(item.lot, want));
+      setSuggestions(KB.LOT_NUMBER.chips);
+    });
   }
 
   /* Height by measurement: read, mutate, read, animate the difference. The card

@@ -41,6 +41,7 @@ two places. Do not quietly revert them.
 | **Vallejo has no star, so the shelf drew one** | `#icon-star` / `#icon-star-filled`, page-local in `index.html` beside the other three, to the system's own icon conventions: 24px box, `currentColor`, 1.5 stroke with round joins for the outline, solid fill for the on state, matching the `icon-heart` pair. `vendor/icons.svg` stays untouched. The shelf may extend the system; it does not edit it. |
 | **No required asterisk, ever** | Vallejo says so in the source, beside `.field-optional`: "(Optional)" is plain inline text, NEVER a required star. So the optional field is the one marked and everything else is required by default. In the wrap-up panel a disabled Submit carries what the reference's red asterisks were carrying. |
 | **At most 3 suggestion chips at once** | `CHIP_LIMIT` in `chat.js` caps every source, so the greeting, the fallbacks and the KB chips are all held to it. Five wrapped onto four rows in the popup and read as a menu rather than a nudge. |
+| **The lot picker rows are buttons, not radios** | A radio means "choose, then something happens to your choice", and it carries a selected state because acting comes later. Here the click is the answer: the row is pressed, the picker goes, the status arrives, and nothing is ever left chosen-and-waiting. So no radio and no selected outline. The spoken name is an explicit `aria-label`, since the three visible lines are adjacent spans and "Lot#" is heard as "lot pound". Rows are full width of the log, never the reference's 408px, which was the width of the Figma frame it was drawn in. |
 | **The reasons card has the floor** | While "What went wrong?" is open, the suggestion row is hidden. The card asks a question and its own chips are the answers; a second row under it offered two sets of the same control doing unrelated things. One CSS rule off the card's presence in the log, not a class the open and close paths both have to remember, so the row returns however the card leaves. |
 | **"End chat" is a header control, not a chip** | The chip row is for things the member could *say*; ending a session is not one. It lives in `.shelf-header`, secondary at SM, shown in agent mode only. |
 | **Timestamps show the time only** | No "Cogent ·" / "You ·" prefix. Speaker goes in as `sr-only` text, since bubble shape and side do not reach a screen reader. |
@@ -50,7 +51,7 @@ two places. Do not quietly revert them.
 
 ## Shape of the thing
 
-**Two forms.** Popup is the desktop default: a 400×720 card above the launcher, **non-modal**
+**Two forms.** Popup is the desktop default: a 400×780 card above the launcher, **non-modal**
 (no scrim, page not `inert`, not `aria-modal`, Tab can leave). That is the point of a popup and
 the reason it carries no scrim. Below 600px it is overridden by a **full-height sheet** at
 100dvh, square-cornered, which is modal, has no handle and no drag. `applyModality()` in
@@ -68,7 +69,7 @@ It is gone. Expand asked the member to manage a window instead of asking their q
 the only control that changed nothing about the conversation, and it carried the most complexity
 in the component: toggling it moved focus trapping, `aria-modal`, the scrim and page inertness
 underneath someone who only wanted more room. Removing it also freed the 40px the header needed
-for "End chat". If long knowledge base answers ever feel cramped in the 400×720 popup, shorten
+for "End chat". If long knowledge base answers ever feel cramped in the 400×780 popup, shorten
 the answer rather than bringing the panel back.
 
 **The escalation card is one element in two states.** `.chat-escalate` holds title, wait, and
@@ -98,6 +99,11 @@ Say so when it comes up. Do not let these be mistaken for working features.
 - **Lot status** is derived from a hash of the lot number. No lookup exists. Same lot gives the
   same answer, which is deliberate: a demo that contradicts itself on a retry is worse than none.
 - **Document status** is the hardcoded list from the Documents & forms design.
+- **The member's lots**, `LOTS` in `knowledge.js`: three vehicles in one metro, offered by the
+  picker under the title and transport answers. No inventory lookup exists. Their numbers are
+  chosen to hash to different statuses so the three rows do not all answer the same. The
+  photos are placeholders, a wash and the system's car glyph, deliberately not stock images
+  pretending to be these lots.
 - **The live agent** is scripted. No backend, no queue, no person. Replies cycle through four lines.
 - **Every link** goes nowhere, on purpose.
 - **Transcript "Download" and "Email it to me"** in the wrap-up panel write no file and

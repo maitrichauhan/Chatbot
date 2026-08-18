@@ -402,8 +402,11 @@ window.COPART_KB = (function () {
                 'my title status', 'title status', 'status of my title',
                 'havent received my title', 'have not received my title',
                 'when will my title arrive', 'track my title'],
+      /* "Or type the number" stays, and stays second. The picker under this
+         answer is faster when the lot is in it, but a member who has the number
+         in front of them should not have to hunt a list for it. */
       body:
-        '<p>Give me your lot number and I\u2019ll look up the title status.</p>' +
+        '<p>Which lot? Pick one below, or type the number.</p>' +
         '<p>You can also check it yourself on ' + pageLink(PAGES.paymentsLogistics) +
         ', which lists title status for every lot you own.</p>',
       chips: ['When do I get the title?']
@@ -417,7 +420,7 @@ window.COPART_KB = (function () {
                 'track my delivery', 'when will my vehicle arrive',
                 'when will my car be delivered', 'has my car shipped'],
       body:
-        '<p>Give me your lot number and I\u2019ll look up where it is.</p>' +
+        '<p>Which lot? Pick one below, or type the number.</p>' +
         '<p>You can also check it yourself on ' + pageLink(PAGES.paymentsLogistics) +
         ', which lists transport status and gate pass for every lot you own.</p>',
       chips: ['When can I pick up?', 'Can Copart ship it?']
@@ -549,5 +552,38 @@ window.COPART_KB = (function () {
     chips: []
   };
 
-  return { ALIASES, ASSISTANT, RATING, THINKING, GREETING, FALLBACK, FALLBACK_REPEAT, ESCALATION, LOT_NUMBER, INTENTS };
+  /* The member's lots, for the picker that answers "which lot?" when they do not
+     have the number to hand. Fake, like every other record here: in the real
+     thing this is the account's own inventory, read from the session. Three is
+     enough to read as a list rather than a special case, and they are all in one
+     metro because the account in the page header is one buyer.
+     The numbers matter more than they look: LOT_NUMBER hashes them for status, so
+     each of these gives a stable, different answer on every retry. */
+  const LOTS = [
+    { lot: '84330933', vehicle: '2022 Volvo XC90 T6 Momentum', where: 'Dallas, TX' },
+    { lot: '71204588', vehicle: '2019 Toyota RAV4 LE',         where: 'Grand Prairie, TX' },
+    { lot: '66815427', vehicle: '2021 Ford F-150 XLT',         where: 'Fort Worth, TX' }
+  ];
+
+  const LOT_PICKER = {
+    /* Named by what the member is choosing, not by what the system needs. The
+       question is already in the answer above it; this is the group's label. */
+    legend: 'Your lots',
+    /* The photo is a placeholder, so it is not announced: a screen reader gains
+       nothing from "image" on a car silhouette, and the lot number, vehicle and
+       yard beside it are the whole of what identifies the row. */
+    lotPrefix: 'Lot#',
+    /* Spoken name for a row, set explicitly rather than left to the subtree.
+       Two reasons. The three lines are adjacent spans with no whitespace between
+       them, so whether the number and the model year are separated at all is up
+       to how the engine treats flex items: "Lot# 843309332022 Volvo" is the
+       failure. And "Lot#" is read as "lot pound" or "lot number sign", which is
+       fine to look at and wrong to hear. */
+    rowLabel: function (item) {
+      return 'Lot ' + item.lot + ', ' + item.vehicle + ', ' + item.where;
+    }
+  };
+
+  return { ALIASES, ASSISTANT, RATING, THINKING, GREETING, FALLBACK, FALLBACK_REPEAT,
+           ESCALATION, LOT_NUMBER, LOTS, LOT_PICKER, INTENTS };
 })();

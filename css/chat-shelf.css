@@ -1343,6 +1343,111 @@
   30%           { opacity: 1;   transform: translateY(-3px); }
 }
 
+/* --- Lot picker -------------------------------------------------------------
+   Rows the member picks between, under the answer that asked "which lot?".
+   Full width of the log rather than the reference's 408px: that number is the
+   width of the Figma frame it was drawn in, and the shelf's column is 360 at
+   400px wide and narrower again on a phone. Nothing here is a fixed width
+   except the photo, so the rows fit whatever column they land in.
+   No shadow and no wrapper card. The transcript's cards carry --elevation-key
+   because each is one thing asking to be acted on; this is a set of options, and
+   three lifted cards in a row would read as three separate asks. An edge each,
+   and the blue edge on the chosen one, is the whole of what they need.
+   -------------------------------------------------------------------------- */
+
+.chat-lots-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A button, so it resets one. Left-aligned text because the default is centred
+   and these are three lines of record, not a label. */
+.chat-lot {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  /* The reference draws 10, which is not on the scale. 8 rather than 12 because
+     the rows are a list: at 12 three of them plus the answer above fill the
+     popup, and the member scrolls to reach the third option. */
+  padding: var(--space-2);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-enter);
+}
+
+.chat-lot:hover {
+  border-color: var(--gray-500);
+}
+
+/* Focus only. There is no selected state to draw: pressing a row answers the
+   question and takes the picker with it, so a row is never sitting chosen. */
+.chat-lot:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Standing in for a vehicle photo, which this prototype does not have. A wash
+   and the system's own car glyph: obviously a placeholder, rather than a
+   stretched stock image pretending to be this lot. */
+.chat-lot-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 88px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-canvas);
+  color: var(--text-display-muted);
+}
+
+.chat-lot-photo svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+}
+
+.chat-lot-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  /* min-width lets a long vehicle name shrink instead of pushing the radio out
+     of the row: the flex default is min-content, which a three-word model name
+     exceeds. */
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Mono, which is Vallejo's --font-mono and already the shelf's face for a value
+   you might read out or compare digit by digit. 700 as drawn. Blue is the
+   reference's own choice and it is doing work here: the row is the control, and
+   the number is the thing the row is about.
+   The reference set #2662D9, which is not in the system. --text-link is
+   #2059CC, blue/600, which is what every other blue in this shelf resolves to. */
+.chat-lot-number {
+  color: var(--text-link);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+
+/* Both at Body Small Medium, as drawn. The reference set gray/800 for these; the
+   shelf reads body text at --text-primary and there is no semantic token for
+   gray/800 that means "text". */
+.chat-lot-vehicle,
+.chat-lot-where {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
 /* The AI notice, under the composer rather than beside the name. It qualifies
    every answer in the panel, not the title, which is where Gemini and ChatGPT
    put theirs and what the member is looking at when they type. 12/16 tertiary,
