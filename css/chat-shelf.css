@@ -1424,16 +1424,22 @@
 
 /* Mono, which is Vallejo's --font-mono and already the shelf's face for a value
    you might read out or compare digit by digit. 700 as drawn.
-   Ink, not blue. The reference drew it in Copart Blue, and in this shelf blue
-   means a link: the standing rule is that links are blue and semibold, so a blue
-   semibold number sitting inside a pressable row promised a second, narrower
-   target that does not exist. Weight and the mono face already separate the
-   identifier from the two lines under it, and the row carries the interaction. */
+   Not blue. The reference drew it in Copart Blue, and in this shelf blue means a
+   link: the standing rule is that links are blue and semibold, so a blue semibold
+   number inside a pressable row promised a second, narrower target that does not
+   exist. The mono face and the weight separate the identifier from the two lines
+   under it, and the row carries the interaction.
+   600 and --text-secondary, not 700 and --text-primary. Monospace carries more
+   ink than Inter at the same weight, its digits being drawn to one width, so 700
+   mono over 500 Inter read as a much larger step than the two numbers suggest and
+   the number came out as the heaviest thing in the panel. A step down in both
+   lands it where a label sits rather than where a heading does, and the face is
+   still what marks it as a value. */
 .chat-lot-number {
-  color: var(--text-primary);
+  color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
   letter-spacing: 0;
 }
