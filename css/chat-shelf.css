@@ -1429,18 +1429,16 @@
    number inside a pressable row promised a second, narrower target that does not
    exist. The mono face and the weight separate the identifier from the two lines
    under it, and the row carries the interaction.
-   500, matching the two lines under it, and the mono face does the separating on
-   its own. It was 700, which read as the heaviest thing in the panel: monospace
-   carries more ink than Inter at the same weight, its digits drawn to one width,
-   so 700 mono over 500 Inter was a far larger step than the two numbers suggest.
-   gray/800 is the primitive on purpose, and it is the one place in this file that
-   reaches past the semantic ladder for a text colour. That ladder skips this
-   shade: --text-primary is gray/900, --text-secondary is gray/700, and there is
-   no token between them. 900 read as black beside the rest of the row and 700
-   sat lighter than the vehicle name it labels, so the shade that works is the one
-   with no name. #30333A is also what the reference drew these rows in. */
+   500, the same weight as the two lines under it, and the mono face does the
+   separating. It was 700, which read as the heaviest thing in the panel:
+   monospace carries more ink than Inter at the same weight, its digits drawn to
+   one width, so 700 mono over 500 Inter was a far larger step than the two
+   numbers suggest.
+   The darkest of the three, because it is the thing the member is choosing by. It
+   spent a moment at gray/800, a shade back from the lines it labels, which had
+   the row the wrong way up. */
 .chat-lot-number {
-  color: var(--gray-800);
+  color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 500;
@@ -1448,12 +1446,16 @@
   letter-spacing: 0;
 }
 
-/* Both at Body Small Medium, as drawn. The reference set gray/800 for these; the
-   shelf reads body text at --text-primary and there is no semantic token for
-   gray/800 that means "text". */
+/* Both at Body Small Medium and both a shade back from the number, which is what
+   the reference drew: these describe the lot, the number identifies it.
+   gray/800 is a primitive on purpose, and these two rules are the only place in
+   this file that reach past the semantic ladder for a text colour. The ladder has
+   no name for this shade: --text-primary is gray/900, --text-secondary is
+   gray/700, nothing sits between. gray/700 is too far, and dropping to it made
+   the description read as disabled rather than secondary. */
 .chat-lot-vehicle,
 .chat-lot-where {
-  color: var(--text-primary);
+  color: var(--gray-800);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
