@@ -1429,17 +1429,21 @@
    number inside a pressable row promised a second, narrower target that does not
    exist. The mono face and the weight separate the identifier from the two lines
    under it, and the row carries the interaction.
-   600 and --text-secondary, not 700 and --text-primary. Monospace carries more
-   ink than Inter at the same weight, its digits being drawn to one width, so 700
-   mono over 500 Inter read as a much larger step than the two numbers suggest and
-   the number came out as the heaviest thing in the panel. A step down in both
-   lands it where a label sits rather than where a heading does, and the face is
-   still what marks it as a value. */
+   500, matching the two lines under it, and the mono face does the separating on
+   its own. It was 700, which read as the heaviest thing in the panel: monospace
+   carries more ink than Inter at the same weight, its digits drawn to one width,
+   so 700 mono over 500 Inter was a far larger step than the two numbers suggest.
+   gray/800 is the primitive on purpose, and it is the one place in this file that
+   reaches past the semantic ladder for a text colour. That ladder skips this
+   shade: --text-primary is gray/900, --text-secondary is gray/700, and there is
+   no token between them. 900 read as black beside the rest of the row and 700
+   sat lighter than the vehicle name it labels, so the shade that works is the one
+   with no name. #30333A is also what the reference drew these rows in. */
 .chat-lot-number {
-  color: var(--text-secondary);
+  color: var(--gray-800);
   font-family: var(--font-mono);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
   letter-spacing: 0;
 }
