@@ -1446,18 +1446,22 @@
   letter-spacing: 0;
 }
 
-/* Both at Body Small Medium and both a shade back from the number, which is what
-   the reference drew: these describe the lot, the number identifies it.
+/* Body Small Regular, a shade back from the number. These describe the lot; the
+   number identifies it, and now weight, shade and face all say so rather than
+   leaving it to the face alone. The reference drew all three lines at Medium,
+   which made the row three equal voices.
    gray/800 is a primitive on purpose, and these two rules are the only place in
    this file that reach past the semantic ladder for a text colour. The ladder has
    no name for this shade: --text-primary is gray/900, --text-secondary is
    gray/700, nothing sits between. gray/700 is too far, and dropping to it made
-   the description read as disabled rather than secondary. */
+   the description read as disabled rather than secondary.
+   400 is set rather than inherited: .chat-lot is a button, and what a button
+   inherits is not worth relying on when a later edit could set a weight on it. */
 .chat-lot-vehicle,
 .chat-lot-where {
   color: var(--gray-800);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 20px;
 }
 
