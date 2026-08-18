@@ -386,13 +386,16 @@
     scrollToLatest();
   }
 
+  /* Returns the rendered row, so a caller that has something to hang inside the
+     turn it just added can do so without going looking for it in the log. */
   function addMessage(role, html, links) {
     const entry = { role: role, html: html, time: stampNow(), links: links || null };
     transcript.push(entry);
     saveTranscript();
-    renderMessage(entry);
+    const li = renderMessage(entry);
     setEmpty(false);
     scrollToLatest();
+    return li;
   }
 
   /* The blank conversation sits on the gray canvas; the body flips to white the
@@ -718,11 +721,11 @@
         : null;
 
       respond('bot', thinkingDelay(message), function (role) {
-        addMessage(role, intent.body, intent.links);
+        const turn = addMessage(role, intent.body, intent.links);
         setSuggestions(intent.chips);
         /* Only the two intents that cannot answer without a lot number get the
            picker, which is exactly the set that sets pendingLookup. */
-        if (pendingLookup) renderLotPicker(pendingLookup);
+        if (pendingLookup) renderLotPicker(pendingLookup, turn);
       });
       return;
     }
@@ -893,10 +896,19 @@
     if (block) block.remove();
   }
 
-  function renderLotPicker(want) {
+  /* `host` is the bot turn that asked the question. The picker goes inside it,
+     ahead of the stamp, so the timestamp and thumbs close the whole turn instead
+     of splitting the answer from the rows that finish it.
+     Inside the turn rather than after it, because the stamp and thumbs outlive
+     the picker: the rows go the moment one is pressed, and the answer stays in
+     the transcript to be rated afterwards. Moving the stamp itself below a
+     transient element would have taken the thumbs down with it. */
+  function renderLotPicker(want, host) {
     clearLots();
 
-    const block = document.createElement('li');
+    /* A div, not an li: this now nests inside the message row rather than
+       sitting beside it in the log, and only list items belong in an <ol>. */
+    const block = document.createElement('div');
     block.className = 'chat-lots';
     block.id = 'chat-lots';
 
@@ -952,7 +964,7 @@
     });
 
     block.appendChild(group);
-    log.appendChild(block);
+    host.insertBefore(block, host.querySelector('.chat-meta'));
     scrollToLatest();
   }
 

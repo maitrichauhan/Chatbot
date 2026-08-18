@@ -1355,6 +1355,18 @@
    and the blue edge on the chosen one, is the whole of what they need.
    -------------------------------------------------------------------------- */
 
+/* The picker sits inside the turn that asked the question, so that the stamp and
+   thumbs close the whole turn rather than splitting the answer from the rows
+   that finish it. That means it inherits the message row's width, and a message
+   row is deliberately narrower than the log: 92% on a phone, so a bubble does not
+   run edge to edge. The rows are a control and want the full column, so a turn
+   carrying the picker gives up the inset.
+   The :has() outranks the width it overrides, (0,2,0) against (0,1,0), so this
+   holds wherever it sits relative to the breakpoint rules. */
+.chat-msg:has(.chat-lots) {
+  max-width: 100%;
+}
+
 .chat-lots-group {
   display: flex;
   flex-direction: column;
