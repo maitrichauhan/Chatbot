@@ -1423,13 +1423,14 @@
 }
 
 /* Mono, which is Vallejo's --font-mono and already the shelf's face for a value
-   you might read out or compare digit by digit. 700 as drawn. Blue is the
-   reference's own choice and it is doing work here: the row is the control, and
-   the number is the thing the row is about.
-   The reference set #2662D9, which is not in the system. --text-link is
-   #2059CC, blue/600, which is what every other blue in this shelf resolves to. */
+   you might read out or compare digit by digit. 700 as drawn.
+   Ink, not blue. The reference drew it in Copart Blue, and in this shelf blue
+   means a link: the standing rule is that links are blue and semibold, so a blue
+   semibold number sitting inside a pressable row promised a second, narrower
+   target that does not exist. Weight and the mono face already separate the
+   identifier from the two lines under it, and the row carries the interaction. */
 .chat-lot-number {
-  color: var(--text-link);
+  color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 700;
@@ -1498,19 +1499,20 @@
   display: none;
 }
 
-/* While the reasons card is open, the suggestion row stands down. The card asks
-   a question and its own chips are the answers, so a second row of chips right
-   under it offered two sets of the same control doing two unrelated things: one
-   set answers "what went wrong?", the other changes the subject. The card has
-   the floor until it is answered or dismissed.
-   Matched off the card's presence in the log rather than a class the open and
-   close paths both have to remember, so the row comes back on its own however
-   the card leaves: a reason picked, the close button, a vote on another answer,
-   or the log being cleared out from under it.
+/* Whenever something in the log is asking a question, the suggestion row stands
+   down. Two things do: the reasons card, whose chips are the answers to "what
+   went wrong?", and the lot picker, whose rows are the answers to "which lot?".
+   Either way a second row underneath put two sets of the same control on screen
+   doing unrelated things, one answering the question and one changing the
+   subject. Whichever is open has the floor until it is answered or dismissed.
+   Matched off their presence in the log rather than a class every open and close
+   path has to remember, so the row comes back on its own however they leave: a
+   reason picked, a lot pressed, the close button, a number typed instead, a vote
+   on another answer, or the log being cleared out from under it.
    Not the [hidden] attribute, which belongs to setSuggestions: it records
-   whether there are chips at all, and borrowing it here would make closing the
-   card guess at a state it does not own. */
-#chat-log:has(.chat-rate-reasons) ~ .chat-suggestions {
+   whether there are chips at all, and borrowing it here would make closing one
+   of these guess at a state it does not own. */
+#chat-log:has(.chat-rate-reasons, .chat-lots) ~ .chat-suggestions {
   display: none;
 }
 

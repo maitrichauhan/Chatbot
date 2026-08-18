@@ -402,13 +402,15 @@ window.COPART_KB = (function () {
                 'my title status', 'title status', 'status of my title',
                 'havent received my title', 'have not received my title',
                 'when will my title arrive', 'track my title'],
-      /* "Or type the number" stays, and stays second. The picker under this
-         answer is faster when the lot is in it, but a member who has the number
-         in front of them should not have to hunt a list for it. */
+      /* Naming what the three rows are is the point: "pick one below" left a
+         member wondering why these three and not the lot they were thinking of.
+         "Or type a lot number" stays, and stays second, because a member holding
+         the number should not have to hunt a list for it, and the list is only
+         the most recent three. */
       body:
-        '<p>Which lot? Pick one below, or type the number.</p>' +
-        '<p>You can also check it yourself on ' + pageLink(PAGES.paymentsLogistics) +
-        ', which lists title status for every lot you own.</p>',
+        '<p>Choose from your most recently won lots, or type a lot number below.</p>' +
+        '<p>You can also check title status yourself on ' +
+        pageLink(PAGES.paymentsLogistics) + '.</p>',
       chips: ['When do I get the title?']
     },
 
@@ -420,9 +422,9 @@ window.COPART_KB = (function () {
                 'track my delivery', 'when will my vehicle arrive',
                 'when will my car be delivered', 'has my car shipped'],
       body:
-        '<p>Which lot? Pick one below, or type the number.</p>' +
-        '<p>You can also check it yourself on ' + pageLink(PAGES.paymentsLogistics) +
-        ', which lists transport status and gate pass for every lot you own.</p>',
+        '<p>Choose from your most recently won lots, or type a lot number below.</p>' +
+        '<p>You can also check transport status and gate pass yourself on ' +
+        pageLink(PAGES.paymentsLogistics) + '.</p>',
       chips: ['When can I pick up?', 'Can Copart ship it?']
     },
 
@@ -552,11 +554,15 @@ window.COPART_KB = (function () {
     chips: []
   };
 
-  /* The member's lots, for the picker that answers "which lot?" when they do not
-     have the number to hand. Fake, like every other record here: in the real
-     thing this is the account's own inventory, read from the session. Three is
-     enough to read as a list rather than a special case, and they are all in one
-     metro because the account in the page header is one buyer.
+  /* The member's three most recently won lots, for the picker that answers
+     "which lot?" when they do not have the number to hand. Fake, like every other
+     record here: in the real thing this is the account's own won inventory,
+     newest first, read from the session.
+     Three because the answer above names them as the recent ones, which is a
+     promise about ordering and length: a list long enough to scroll stops being
+     "your most recent" and starts being inventory, and that is what the Payments
+     & logistics link is for. They are all in one metro because the account in the
+     page header is one buyer.
      The numbers matter more than they look: LOT_NUMBER hashes them for status, so
      each of these gives a stable, different answer on every retry. */
   const LOTS = [
@@ -566,9 +572,10 @@ window.COPART_KB = (function () {
   ];
 
   const LOT_PICKER = {
-    /* Named by what the member is choosing, not by what the system needs. The
-       question is already in the answer above it; this is the group's label. */
-    legend: 'Your lots',
+    /* Named by what the member is choosing, not by what the system needs, and
+       matching the sentence above so the group a screen reader announces is the
+       one the answer just described. */
+    legend: 'Your most recently won lots',
     /* The photo is a placeholder, so it is not announced: a screen reader gains
        nothing from "image" on a car silhouette, and the lot number, vehicle and
        yard beside it are the whole of what identifies the row. */
