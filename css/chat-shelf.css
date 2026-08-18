@@ -750,7 +750,14 @@
 /* The transcript receipt, sitting above the box whose buttons raise it. The node
    stays in the document even with nothing in it, so its role="status" keeps its
    place in the accessibility tree between presses; :empty is what keeps it from
-   costing a row of height and a card gap while it waits. */
+   costing a row of height and a card gap while it waits.
+   The same 16px the transcript box takes below it, so the alert is evenly spaced
+   between the title and the box rather than sitting against the title. The card
+   is a flex column with no row gap, so every group here spaces itself. */
+.chat-survey-receipt {
+  margin-top: var(--space-4);
+}
+
 .chat-survey-receipt:empty {
   display: none;
 }

@@ -337,7 +337,8 @@ window.COPART_KB = (function () {
         /* Naming the address is the whole point of the receipt: "sent to your
            email" tells a member nothing they can check, and the one thing they
            would want to know is which of their addresses it went to. */
-        emailed: function (address) { return 'Transcript sent to ' + address; }
+        emailed: function (address) { return 'Transcript sent to ' + address; },
+        dismiss: 'Dismiss'
       },
 
       scale: { low: 'Poor', high: 'Excellent' },

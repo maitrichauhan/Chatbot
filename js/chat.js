@@ -1233,11 +1233,15 @@
     receipt.setAttribute('role', 'status');
 
     let receiptTimer = null;
-    function showReceipt(text) {
+    function clearReceipt() {
       window.clearTimeout(receiptTimer);
+      receipt.textContent = '';
+    }
+
+    function showReceipt(text) {
       /* Replaced rather than retyped, so pressing a button twice announces
          twice: same text written over itself is not a change to announce. */
-      receipt.textContent = '';
+      clearReceipt();
       const alert = document.createElement('div');
       alert.className = 'alert alert-success';
       /* Text only, no .alert-title: Vallejo sets that at 15px and nothing in
@@ -1247,10 +1251,36 @@
           '<use href="#icon-check-circle"></use></svg>' +
         '<div class="alert-body"><p class="alert-text"></p></div>';
       alert.querySelector('.alert-text').textContent = text;
+
+      /* Vallejo's own .alert-dismiss. The alert still goes on its own, so this is
+         for the member who has read it and wants the space back rather than the
+         only way out of it. */
+      const dismiss = document.createElement('button');
+      dismiss.className = 'alert-dismiss';
+      dismiss.type = 'button';
+      dismiss.setAttribute('aria-label', S.transcript.dismiss);
+      dismiss.title = S.transcript.dismiss;
+      dismiss.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<use href="#icon-close"></use></svg>';
+      dismiss.addEventListener('click', clearReceipt);
+      alert.appendChild(dismiss);
+
       receipt.appendChild(alert);
-      receiptTimer = window.setTimeout(function () {
-        receipt.textContent = '';
-      }, RECEIPT_MS);
+
+      const arm = function () {
+        window.clearTimeout(receiptTimer);
+        receiptTimer = window.setTimeout(clearReceipt, RECEIPT_MS);
+      };
+      /* The countdown holds while the alert is under the pointer or holds focus.
+         Without this the dismiss button is a target that leaves while it is being
+         aimed at, and what sits directly under it once the alert collapses is the
+         first star of "Was the information helpful?": a missed close would have
+         set a rating the member never chose. */
+      alert.addEventListener('mouseenter', function () { window.clearTimeout(receiptTimer); });
+      alert.addEventListener('focusin', function () { window.clearTimeout(receiptTimer); });
+      alert.addEventListener('mouseleave', arm);
+      alert.addEventListener('focusout', arm);
+      arm();
     }
 
     const transcriptBox = document.createElement('div');
