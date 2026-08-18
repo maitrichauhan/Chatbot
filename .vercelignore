@@ -1,5 +1,12 @@
-# Local tooling: none of this is part of the deployed prototype.
+# Local tooling and documentation: none of this is part of the deployed prototype.
+#
+# CLAUDE.md belongs on this list and was missing from it. The deployment is public,
+# static and unauthenticated, so anything not listed here is readable by anyone with
+# the link: CLAUDE.md was being served at /CLAUDE.md with a 200 while README.md, the
+# one written to be read, was excluded. That was the wrong way round.
 .claude/
 tools/
+docs/
 dev-server.js
 README.md
+CLAUDE.md

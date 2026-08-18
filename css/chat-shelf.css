@@ -1020,8 +1020,13 @@
   background: none;
   color: var(--text-display-muted);
   cursor: pointer;
-  transition: color var(--duration-fast) var(--ease-standard),
-              transform var(--duration-fast) var(--ease-standard);
+  /* --ease-enter, not --ease-standard: Vallejo has no --ease-standard, and an
+     undefined custom property inside a shorthand invalidates the whole
+     declaration at computed-value time, so the stars had transition-duration 0s
+     and snapped between states. Every other transition in this shelf uses
+     --ease-enter. */
+  transition: color var(--duration-fast) var(--ease-enter),
+              transform var(--duration-fast) var(--ease-enter);
 }
 
 .chat-survey-star svg {

@@ -1,0 +1,217 @@
+[
+  {
+    "token": "--border-focus",
+    "value": "#2059CC",
+    "aliasOf": "--blue-600"
+  },
+  {
+    "token": "--border-hairline",
+    "value": "#D8DBE2",
+    "aliasOf": "--gray-200"
+  },
+  {
+    "token": "--duration-fast",
+    "value": "100ms",
+    "aliasOf": null
+  },
+  {
+    "token": "--duration-moderate",
+    "value": "200ms",
+    "aliasOf": null
+  },
+  {
+    "token": "--duration-pulse",
+    "value": "2400ms",
+    "aliasOf": null
+  },
+  {
+    "token": "--duration-slow",
+    "value": "300ms",
+    "aliasOf": null
+  },
+  {
+    "token": "--ease-enter",
+    "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "aliasOf": null
+  },
+  {
+    "token": "--ease-exit",
+    "value": "cubic-bezier(0.4, 0, 1, 1)",
+    "aliasOf": null
+  },
+  {
+    "token": "--ease-linear",
+    "value": "linear",
+    "aliasOf": null
+  },
+  {
+    "token": "--elevation-key",
+    "value": "inset 0 -1px 0 0 var(--shadow-key-edge), 0 1px 3px 0 var(--shadow-key-edge)",
+    "aliasOf": null
+  },
+  {
+    "token": "--font-mono",
+    "value": "'JetBrains Mono', 'SF Mono', 'Fira Code', 'Cascadia Code', monospace",
+    "aliasOf": null
+  },
+  {
+    "token": "--interactive-primary",
+    "value": "#2059CC",
+    "aliasOf": "--blue-600"
+  },
+  {
+    "token": "--interactive-primary-hover",
+    "value": "#1046B4",
+    "aliasOf": "--blue-700"
+  },
+  {
+    "token": "--interactive-selected-fill",
+    "value": "#DBE7FD",
+    "aliasOf": "--blue-100"
+  },
+  {
+    "token": "--interactive-selected-wash",
+    "value": "#EFF4FF",
+    "aliasOf": "--blue-50"
+  },
+  {
+    "token": "--layer-modal",
+    "value": "1500",
+    "aliasOf": null
+  },
+  {
+    "token": "--radius-2xl",
+    "value": "16px",
+    "aliasOf": null
+  },
+  {
+    "token": "--radius-full",
+    "value": "50%",
+    "aliasOf": null
+  },
+  {
+    "token": "--radius-lg",
+    "value": "8px",
+    "aliasOf": null
+  },
+  {
+    "token": "--radius-md",
+    "value": "6px",
+    "aliasOf": null
+  },
+  {
+    "token": "--radius-none",
+    "value": "0px",
+    "aliasOf": null
+  },
+  {
+    "token": "--radius-sm",
+    "value": "4px",
+    "aliasOf": null
+  },
+  {
+    "token": "--radius-xl",
+    "value": "12px",
+    "aliasOf": null
+  },
+  {
+    "token": "--space-0-5",
+    "value": "2px",
+    "aliasOf": null
+  },
+  {
+    "token": "--space-1",
+    "value": "4px",
+    "aliasOf": null
+  },
+  {
+    "token": "--space-1-5",
+    "value": "6px",
+    "aliasOf": null
+  },
+  {
+    "token": "--space-2",
+    "value": "8px",
+    "aliasOf": null
+  },
+  {
+    "token": "--space-3",
+    "value": "12px",
+    "aliasOf": null
+  },
+  {
+    "token": "--space-4",
+    "value": "16px",
+    "aliasOf": null
+  },
+  {
+    "token": "--space-5",
+    "value": "20px",
+    "aliasOf": null
+  },
+  {
+    "token": "--space-6",
+    "value": "24px",
+    "aliasOf": null
+  },
+  {
+    "token": "--space-8",
+    "value": "32px",
+    "aliasOf": null
+  },
+  {
+    "token": "--success-500",
+    "value": "#098644",
+    "aliasOf": null
+  },
+  {
+    "token": "--surface-canvas",
+    "value": "#F6F6F5",
+    "aliasOf": "--gray-50"
+  },
+  {
+    "token": "--surface-raised",
+    "value": "#FFFFFF",
+    "aliasOf": "--gray-0"
+  },
+  {
+    "token": "--surface-subtle",
+    "value": "#ECEEF2",
+    "aliasOf": "--gray-150"
+  },
+  {
+    "token": "--surface-sunken",
+    "value": "#EEEDEC",
+    "aliasOf": "--gray-100"
+  },
+  {
+    "token": "--text-display-muted",
+    "value": "#83868D",
+    "aliasOf": "--gray-500"
+  },
+  {
+    "token": "--text-link",
+    "value": "#2059CC",
+    "aliasOf": "--blue-600"
+  },
+  {
+    "token": "--text-link-hover",
+    "value": "#1046B4",
+    "aliasOf": "--blue-700"
+  },
+  {
+    "token": "--text-primary",
+    "value": "#1D222A",
+    "aliasOf": "--gray-900"
+  },
+  {
+    "token": "--text-secondary",
+    "value": "#484C54",
+    "aliasOf": "--gray-700"
+  },
+  {
+    "token": "--text-tertiary",
+    "value": "#62666F",
+    "aliasOf": "--gray-600"
+  }
+]
