@@ -526,6 +526,60 @@ window.COPART_KB = (function () {
     return list[(hash + salt) % list.length];
   }
 
+  /* The member's three most recently won lots, for the picker that answers
+     "which lot?" when they do not have the number to hand. Fake, like every other
+     record here: in the real thing this is the account's own won inventory,
+     newest first, read from the session.
+     Three because the answer above names them as the recent ones, which is a
+     promise about ordering and length: a list long enough to scroll stops being
+     "your most recent" and starts being inventory, and that is what the Payments
+     & logistics link is for. They are all in one metro because the account in the
+     page header is one buyer.
+     The numbers matter more than they look: LOT_NUMBER hashes them for status, so
+     each of these gives a stable, different answer on every retry. */
+  const LOTS = [
+    { lot: '84330933', vehicle: '2022 Volvo XC90 T6 Momentum', where: 'Dallas, TX' },
+    { lot: '71204588', vehicle: '2019 Toyota RAV4 LE',         where: 'Grand Prairie, TX' },
+    { lot: '66815427', vehicle: '2021 Ford F-150 XLT',         where: 'Fort Worth, TX' }
+  ];
+
+  /* The yards these lots sit in. Fake, like the rest: real yard pages and real
+     opening hours come from the locations service.
+     Hours are the same across the three because Copart yards largely keep the
+     same weekday shift, and inventing a difference to make the demo look richer
+     is inventing a fact a member might act on. They hang off each yard rather
+     than sitting in one constant so the shape is right for the day they differ. */
+  const YARDS = [
+    { name: 'Dallas, TX',        href: '/locations/dallas-tx',
+      hours: 'Monday–Friday, 8:00 AM–4:30 PM CT' },
+    { name: 'Grand Prairie, TX', href: '/locations/grand-prairie-tx',
+      hours: 'Monday–Friday, 8:00 AM–4:30 PM CT' },
+    { name: 'Fort Worth, TX',    href: '/locations/fort-worth-tx',
+      hours: 'Monday–Friday, 8:00 AM–4:30 PM CT' }
+  ];
+
+  /* A lot the member picked from a card already showed them its yard, so that is
+     the yard the answer has to name. Anything typed in falls back to the hash the
+     statuses use, which keeps an unknown number stable across retries.
+     Without the first branch the demo contradicts itself in the space of two
+     turns: press the Fort Worth row, get told the lot is in Dallas. */
+  function yardFor(lot) {
+    const known = LOTS.filter(function (item) { return item.lot === lot; })[0];
+    if (known) {
+      const named = YARDS.filter(function (y) { return y.name === known.where; })[0];
+      if (named) return named;
+    }
+    return pickStatus(YARDS, lot, 3);
+  }
+
+  /* Where it is and when you can get to it. Emitted once per answer even when
+     both statuses are given, because the lot is in one place either way. */
+  function yardLine(lot) {
+    const yard = yardFor(lot);
+    return '<p><a href="' + yard.href + '">' + yard.name + '</a> is open ' +
+      yard.hours + '.</p>';
+  }
+
   /* The status name is bold. Unmarked it dissolves into the sentence, and "the
      title status is Mail ordered, Aug 20" is a sentence you have to read twice
      to find the answer in. The explanation follows as its own line so the
@@ -549,27 +603,14 @@ window.COPART_KB = (function () {
     pattern: /^[#\s]*(\d[\d\s-]{5,11}\d)[#\s]*$/,
     reply: function (lot, want) {
       return (want !== 'transport' ? statusLine(lot, 'title status', pickStatus(TITLE_STATUSES, lot, 0)) : '') +
-             (want !== 'title' ? statusLine(lot, 'transport status', pickStatus(TRANSPORT_STATUSES, lot, 7)) : '');
+             (want !== 'title' ? statusLine(lot, 'transport status', pickStatus(TRANSPORT_STATUSES, lot, 7)) : '') +
+             /* Last, and once. Either status leads to the same yard, so this
+                closes the answer rather than interrupting it. */
+             yardLine(lot);
     },
     chips: []
   };
 
-  /* The member's three most recently won lots, for the picker that answers
-     "which lot?" when they do not have the number to hand. Fake, like every other
-     record here: in the real thing this is the account's own won inventory,
-     newest first, read from the session.
-     Three because the answer above names them as the recent ones, which is a
-     promise about ordering and length: a list long enough to scroll stops being
-     "your most recent" and starts being inventory, and that is what the Payments
-     & logistics link is for. They are all in one metro because the account in the
-     page header is one buyer.
-     The numbers matter more than they look: LOT_NUMBER hashes them for status, so
-     each of these gives a stable, different answer on every retry. */
-  const LOTS = [
-    { lot: '84330933', vehicle: '2022 Volvo XC90 T6 Momentum', where: 'Dallas, TX' },
-    { lot: '71204588', vehicle: '2019 Toyota RAV4 LE',         where: 'Grand Prairie, TX' },
-    { lot: '66815427', vehicle: '2021 Ford F-150 XLT',         where: 'Fort Worth, TX' }
-  ];
 
   const LOT_PICKER = {
     /* Named by what the member is choosing, not by what the system needs, and

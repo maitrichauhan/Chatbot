@@ -99,6 +99,12 @@ Say so when it comes up. Do not let these be mistaken for working features.
 - **Lot status** is derived from a hash of the lot number. No lookup exists. Same lot gives the
   same answer, which is deliberate: a demo that contradicts itself on a retry is worse than none.
 - **Document status** is the hardcoded list from the Documents & forms design.
+- **Yard location and opening hours**, `YARDS` in `knowledge.js`, closing every lot status
+  answer. No locations service exists. The hours are identical across the three on purpose:
+  inventing a difference to make the demo look richer is inventing a fact a member might turn
+  up on. `yardFor()` gives a lot from the picker the yard its own card showed, and falls back
+  to the status hash for a typed number, so a lot never moves between the card and the answer
+  or between two retries.
 - **The member's lots**, `LOTS` in `knowledge.js`: three vehicles in one metro, offered by the
   picker under the title and transport answers. No inventory lookup exists. Their numbers are
   chosen to hash to different statuses so the three rows do not all answer the same. The
