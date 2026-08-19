@@ -471,38 +471,50 @@ window.COPART_KB = (function () {
 
      Transport statuses still come from the Payments & logistics design, since
      the verbiage doc covers titles only. */
+  /* The title ladder, from the member portal's own status list. Every label and
+     every date is the design's; the sentence under each is ours, since the source
+     shows a badge and a "View doc" link rather than an explanation.
+     "N/A;" is dropped from the last one. It is the table saying the column does
+     not apply to a lot that sells on a bill of sale, and in "the title status is
+     N/A; Bill of sale only" it is read twice.
+     'visit' marks the one state where the member can still collect the title from
+     the yard, which is what decides whether the answer ends with an address. */
   const TITLE_STATUSES = [
     { label: 'Awaiting from seller',
       note: 'We\u2019re waiting for the title document from the seller. Processing takes 30 days from the sale date.' },
-    { label: 'Awaiting from state',
+    { label: 'Awaiting from state', when: 'expected by Aug 20',
       note: 'We\u2019re waiting for the title document from the state. Processing takes 30 days from the sale date.' },
-    { label: 'Mail or pickup ready',
-      note: 'We\u2019ve processed the title and it is ready to be mailed or collected.' },
-    { label: 'Pickup ready',
-      note: 'We\u2019ve processed the title and it is ready to collect.' },
-    { label: 'Mail ordered', when: 'Aug 20',
+    /* The one that can still end at the yard: the other Take action is mail only,
+       which is the whole difference between them in the source. */
+    { label: 'Take action', visit: true,
+      note: 'Your title is ready. Choose whether to collect it from the yard or have it mailed.' },
+    { label: 'Take action', when: 'mail only',
+      note: 'Your title is ready. This one can only be mailed, not collected.' },
+    { label: 'Mail hold', when: 'awaiting lot payment',
+      note: 'We cannot mail the title until the lot is paid in full.' },
+    { label: 'Mail ordered',
       note: 'We\u2019ve processed the title and started the mailing process.' },
+    { label: 'Fedex label created', when: 'Aug 20',
+      note: 'We\u2019ve created the shipping label for your title.' },
     { label: 'In transit to member', when: 'arriving Aug 21\u201323',
       note: 'We\u2019ve mailed the title and it is on its way to you.' },
-    { label: 'Delivered to member', when: 'Aug 20',
-      note: 'We\u2019ve delivered the title to you.' },
     { label: 'In transit to lender', when: 'arriving Aug 21\u201323',
       note: 'We\u2019ve mailed the title to your lender, since the lot is financed.' },
-    { label: 'Delivered to lender', when: 'Aug 20',
+    { label: 'Delivered to member', when: 'Sep 6',
+      note: 'We\u2019ve delivered the title to you.' },
+    { label: 'Delivered to lender', when: 'Sep 6',
       note: 'We\u2019ve delivered the title to your lender, since the lot is financed.' },
-    { label: 'Picked up by member', when: 'Aug 20',
+    { label: 'Member picked up', when: 'Sep 6',
       note: 'You or an authorized representative collected the title from the sale yard.' },
-    { label: 'Picked up by transporter', when: 'Aug 20',
+    { label: 'Transporter picked up', when: 'Sep 6',
       note: 'Your transporter collected the title from the sale yard.' },
-    { label: 'Archived',
-      note: 'The title was not collected within 30 days of the sale date. Contact us to request pickup.' },
     { label: 'Bill of sale only',
       note: 'This lot is not title-eligible, so it sells on a bill of sale.' }
   ];
 
   const TRANSPORT_STATUSES = [
-    { label: 'Take action', when: 'delivery costs $100.34, or collect it yourself' },
-    { label: 'Self pickup scheduled', when: 'for Sep 28, 2:00 PM CT' },
+    { label: 'Take action', when: 'delivery costs $100.34, or collect it yourself', visit: true },
+    { label: 'Self pickup scheduled', when: 'for Sep 28, 2:00 PM CT', visit: true },
     { label: 'Self pickup complete', when: 'Sep 10' },
     { label: 'Transporter emailed', when: 'yet to be scheduled' },
     { label: 'Transporter scheduled', when: 'for Sep 8, 2:00 PM CT' },
@@ -512,8 +524,7 @@ window.COPART_KB = (function () {
     { label: 'Delivery ordered' },
     { label: 'Delivery carrier assigned', when: 'arriving Aug 21\u201323' },
     { label: 'Delivery in transit', when: 'arriving Aug 21\u201323' },
-    { label: 'Delivered', when: 'Aug 1' },
-    { label: 'Unavailable', when: 'pickup from an offsite location' }
+    { label: 'Delivered', when: 'Aug 1' }
   ];
 
   /* Derived from the lot number rather than drawn at random, so asking about the
@@ -602,11 +613,23 @@ window.COPART_KB = (function () {
   const LOT_NUMBER = {
     pattern: /^[#\s]*(\d[\d\s-]{5,11}\d)[#\s]*$/,
     reply: function (lot, want) {
-      return (want !== 'transport' ? statusLine(lot, 'title status', pickStatus(TITLE_STATUSES, lot, 0)) : '') +
-             (want !== 'title' ? statusLine(lot, 'transport status', pickStatus(TRANSPORT_STATUSES, lot, 7)) : '') +
-             /* Last, and once. Either status leads to the same yard, so this
-                closes the answer rather than interrupting it. */
-             yardLine(lot);
+      const title = want !== 'transport' ? pickStatus(TITLE_STATUSES, lot, 0) : null;
+      const transport = want !== 'title' ? pickStatus(TRANSPORT_STATUSES, lot, 7) : null;
+
+      /* The yard closes the answer only when the member is the one collecting and
+         has not done it yet, which is what `visit` marks. Delivered, mailed,
+         picked up and every other finished state needs no address: the errand is
+         over, and printing opening hours under it reads as one more thing to do.
+         Nor do the states where somebody else is doing the collecting, or where
+         there is nothing to collect yet. "Unavailable" matters most here, since
+         it says pickup is from an offsite location: naming this yard under it
+         would not be noise but wrong.
+         Once, not per status, since the lot is in one place either way. */
+      const visit = (title && title.visit) || (transport && transport.visit);
+
+      return (title ? statusLine(lot, 'title status', title) : '') +
+             (transport ? statusLine(lot, 'transport status', transport) : '') +
+             (visit ? yardLine(lot) : '');
     },
     chips: []
   };

@@ -99,8 +99,14 @@ Say so when it comes up. Do not let these be mistaken for working features.
 - **Lot status** is derived from a hash of the lot number. No lookup exists. Same lot gives the
   same answer, which is deliberate: a demo that contradicts itself on a retry is worse than none.
 - **Document status** is the hardcoded list from the Documents & forms design.
-- **Yard location and opening hours**, `YARDS` in `knowledge.js`, closing every lot status
-  answer. No locations service exists. The hours are identical across the three on purpose:
+- **Title and transport statuses** are the member portal's own lists, 14 and 12 of them, label
+  and date for label and date. The sentence under each is ours: the source shows a badge and a
+  "View doc" link, not an explanation. An earlier pass had invented "Pickup ready", "Mail or
+  pickup ready" and "Archived" for titles and "Unavailable" for transport, none of which exist.
+  `visit` marks the three where the member still collects in person, and it is the only thing
+  the yard line keys off, so a renamed label cannot silently change the behaviour.
+- **Yard location and opening hours**, `YARDS` in `knowledge.js`, closing a lot status answer
+  when `visit` is set. No locations service exists. The hours are identical across the three on purpose:
   inventing a difference to make the demo look richer is inventing a fact a member might turn
   up on. `yardFor()` gives a lot from the picker the yard its own card showed, and falls back
   to the status hash for a typed number, so a lot never moves between the card and the answer
