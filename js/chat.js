@@ -329,10 +329,18 @@
     field.placeholder = R.otherPlaceholder;
     field.setAttribute('aria-label', R.otherPlaceholder);
 
+    /* Disabled until something is typed. "Other" names no reason on its own, so
+       submitting it empty files a thumbs-down that says only "not one of the
+       three", which is what the card was opened to avoid. */
     const send = document.createElement('button');
     send.className = 'btn btn-primary btn-sm';
     send.type = 'button';
     send.textContent = R.otherSubmit;
+    send.disabled = true;
+
+    field.addEventListener('input', function () {
+      send.disabled = !field.value.trim();
+    });
 
     other.appendChild(field);
     other.appendChild(send);
@@ -371,12 +379,13 @@
     send.addEventListener('click', function () {
       submitReason(R.otherLabel, field.value.trim());
     });
-    /* Enter is what a member reaches for in a one-line field. */
+    /* Enter is what a member reaches for in a one-line field, and it is held to
+       the same rule as the button beside it. */
     field.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        submitReason(R.otherLabel, field.value.trim());
-      }
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (!field.value.trim()) return;
+      submitReason(R.otherLabel, field.value.trim());
     });
 
     card.appendChild(head);
