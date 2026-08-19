@@ -547,11 +547,15 @@ window.COPART_KB = (function () {
      & logistics link is for. They are all in one metro because the account in the
      page header is one buyer.
      The numbers matter more than they look: LOT_NUMBER hashes them for status, so
-     each of these gives a stable, different answer on every retry. */
+     each of these gives a stable answer, and they are chosen so the three differ
+     on both axes. Two of them changed when 'Unavailable' left TRANSPORT_STATUSES:
+     that took the list from 13 to 12 and the old numbers collided mod 12, so all
+     three rows started answering 'Transporter scheduled' and the picker looked
+     broken. Recheck this if either list changes length again. */
   const LOTS = [
     { lot: '84330933', vehicle: '2022 Volvo XC90 T6 Momentum', where: 'Dallas, TX' },
-    { lot: '71204588', vehicle: '2019 Toyota RAV4 LE',         where: 'Grand Prairie, TX' },
-    { lot: '66815427', vehicle: '2021 Ford F-150 XLT',         where: 'Fort Worth, TX' }
+    { lot: '61015838', vehicle: '2019 Toyota RAV4 LE',         where: 'Grand Prairie, TX' },
+    { lot: '61039595', vehicle: '2021 Ford F-150 XLT',         where: 'Fort Worth, TX' }
   ];
 
   /* The yards these lots sit in. Fake, like the rest: real yard pages and real
