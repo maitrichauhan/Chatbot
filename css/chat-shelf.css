@@ -771,11 +771,16 @@
    hidden rather than removed, and the composer goes with them: there is nothing
    to say to a conversation that is over, and a live input under a closing
    screen invites someone to type into a chat nobody is reading.
-   Only what predates the wrap-up is hidden, so the notes that replace the panel
-   on submit stay visible.
+   Stated as "everything except the panel" rather than by marking the turns that
+   were there when the wrap-up opened. Marking on entry only reached what had
+   already arrived, and the agent's join sequence hands off through an animation
+   callback: end the chat while it is still running and the join note and a
+   typing row landed afterwards, unmarked, and sat inside the survey. The
+   exception list is what the wrap-up itself puts in the log, so anything else
+   arriving late is hidden whenever it arrives.
    -------------------------------------------------------------------------- */
 
-.chat-shelf.is-wrapup .is-prewrap,
+.chat-shelf.is-wrapup #chat-log > *:not(.chat-survey):not(.chat-survey-done),
 .chat-shelf.is-wrapup .chat-composer,
 .chat-shelf.is-wrapup .chat-disclaimer,
 /* The day stamp sits above the log rather than in it, so marking the turns did

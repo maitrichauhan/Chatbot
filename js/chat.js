@@ -1204,9 +1204,12 @@
 
   function enterWrapUp() {
     wrapUp = true;
-    Array.prototype.forEach.call(log.children, function (li) {
-      li.classList.add('is-prewrap');
-    });
+    /* No tagging of the turns behind it. The CSS states the wrap-up as
+       "everything in the log except the panel", so a turn that arrives after
+       this point is hidden too. Tagging on entry could only reach what had
+       already landed, and the agent's join sequence finishes through an
+       animation callback: ending the chat mid-join left the join note and a
+       typing row sitting inside the survey. */
     shelf.classList.add('is-wrapup');
     setSuggestions(null);
     /* renderSurvey fills the footer bar, which is where "Start new chat" lives
