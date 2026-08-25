@@ -49,6 +49,26 @@
            uses for icon-heart and icon-heart-filled. -->
       <symbol id="icon-star" viewBox="0 0 24 24" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3.75L14.545 8.907L20.236 9.734L16.118 13.748L17.09 19.416L12 16.74L6.91 19.416L7.882 13.748L3.764 9.734L9.455 8.907L12 3.75Z"/></symbol>
       <symbol id="icon-star-filled" viewBox="0 0 24 24" fill="none"><path fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3.75L14.545 8.907L20.236 9.734L16.118 13.748L17.09 19.416L12 16.74L6.91 19.416L7.882 13.748L3.764 9.734L9.455 8.907L12 3.75Z"/></symbol>
+      <!-- Vallejo ships no external-link glyph either, so this one is page-local
+           too, on the same terms as the star: 24px box, currentColor, 1.5 stroke,
+           round caps and joins, and the 2px corner radius icon-copy's rect uses.
+           A box with the arrow leaving its open corner, which is the shape the
+           member portal draws beside a link that leaves the page. -->
+      <symbol id="icon-external" viewBox="0 0 24 24" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13.25 4.75H19.25V10.75"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.25 4.75L11.75 12.25"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18.25 14.75V17.25C18.25 18.3546 17.3546 19.25 16.25 19.25H6.75C5.64543 19.25 4.75 18.3546 4.75 17.25V7.75C4.75 6.64543 5.64543 5.75 6.75 5.75H9.25"/></symbol>
+      <!-- Vallejo ships no map pin either, so this is the third page-local glyph,
+           after the star pair and the external link. Supplied artwork, unlike
+           those two: it keeps the 16px box and the 1.3 stroke it was drawn to
+           rather than being redrawn on Vallejo's 24px grid at 1.5, the same way
+           Cogent's mark keeps the 1100 box that came with it. Anything reading
+           this has to keep the outer svg's viewBox at 16 to match.
+           One change from the source, and it is the shelf's standing one: the
+           stroke was #343A42, a hex sitting between gray/700 and gray/800 and
+           belonging to no token here. currentColor instead, so the pin is exactly
+           the ink of the line it sits on and cannot drift from it.
+           It marks the yard on a lot card, where the name alone sat under the
+           vehicle in the same ink at the same size and read as a third line of
+           the model name. -->
+      <symbol id="icon-pin" viewBox="0 0 16 16" fill="none"><path d="M9.83317 6.66683C9.83317 7.67935 9.01236 8.50016 7.99984 8.50016C6.98732 8.50016 6.1665 7.67935 6.1665 6.66683C6.1665 5.65431 6.98732 4.8335 7.99984 4.8335C9.01236 4.8335 9.83317 5.65431 9.83317 6.66683Z" stroke="currentColor" stroke-width="1.3"/><path d="M12.8332 6.66683C12.8332 10.7172 7.99984 14.2621 7.99984 14.2621C7.99984 14.2621 3.1665 10.7172 3.1665 6.66683C3.1665 3.99745 5.33046 1.8335 7.99984 1.8335C10.6692 1.8335 12.8332 3.99745 12.8332 6.66683Z" stroke="currentColor" stroke-width="1.3"/></symbol>
       <!-- Cogent's mark. Supplied artwork, not a Vallejo icon and not a currentColor
            glyph: it carries its own two-stop gradient, so anything that paints it
            has to leave the fills alone. The 1100 box is the source's; the ground
@@ -547,7 +567,7 @@
         aria-labelledby="chat-confirm-title"
         aria-describedby="chat-confirm-body">
         <div class="modal-header">
-          <h2 class="modal-title" id="chat-confirm-title">End this chat?</h2>
+          <h2 class="modal-title" id="chat-confirm-title">End chat with live agent?</h2>
         </div>
         <p class="modal-body" id="chat-confirm-body">
           Cogent picks up where it left off, and this conversation stays in the transcript.

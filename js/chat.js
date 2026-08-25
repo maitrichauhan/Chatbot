@@ -510,6 +510,14 @@
      remember. */
   const CHIP_LIMIT = 3;
 
+  /* Five cards in the strip, however many lots the knowledge base holds. The
+     sentence above them calls these the recent ones, and a strip that keeps
+     going stops being "your most recent" and starts being inventory: the
+     "View more lots" link is the way into that. Capped here rather than by the
+     length of `LOTS`, so the copy's promise is enforced by the thing that draws
+     the cards and not by whoever last edited the data. */
+  const LOT_LIMIT = 5;
+
   function setSuggestions(labels) {
     suggestions.textContent = '';
     suggestions.classList.remove('chat-actions');
@@ -707,7 +715,7 @@
       pendingLookup = null;
       respond('bot', thinkingDelay(message), function (role) {
         addMessage(role, KB.LOT_NUMBER.reply(number, want));
-        setSuggestions(KB.LOT_NUMBER.chips);
+        setSuggestions(KB.LOT_NUMBER.chipsFor(want));
       });
       return;
     }
@@ -725,16 +733,20 @@
 
     if (intent) {
       missStreak = 0;
-      pendingLookup = intent.id === 'title-status' ? 'title'
-        : intent.id === 'lot-status' ? 'transport'
-        : null;
+      /* Off the intent, not off its id. Three intents cannot answer without a lot
+         number now and they want the number read three different ways, so which
+         one it is belongs in the data beside the phrases that trigger it rather
+         than in a ternary chain here. */
+      pendingLookup = intent.lookup || null;
 
       respond('bot', thinkingDelay(message), function (role) {
         const turn = addMessage(role, intent.body, intent.links);
         setSuggestions(intent.chips);
-        /* Only the two intents that cannot answer without a lot number get the
-           picker, which is exactly the set that sets pendingLookup. */
-        if (pendingLookup) renderLotPicker(pendingLookup, turn);
+        /* `cards`, not `pendingLookup`. The two status intents put the strip up;
+           bid eligibility wants a lot number and no strip, since the five cards
+           are lots already won and the one it is being asked about is not among
+           them. */
+        if (intent.cards) renderLotPicker(pendingLookup, turn);
       });
       return;
     }
@@ -887,17 +899,25 @@
     if (block) block.remove();
   }
 
-  /* --- Lot picker -------------------------------------------------------------
-     "Which lot?" answered by pointing instead of typing. Shown under the title
-     and transport answers, which are the only two intents that need a lot
-     number before they can say anything useful.
-     Buttons, not radios. A radio means "choose one, then something happens to
-     your choice", and it carries a selected state worth looking at because the
-     acting comes later. Here the click is the answer: the row is pressed, the
-     picker goes, and the status arrives. Nothing is ever in a chosen-and-waiting
-     state, so there was nothing for a radio or a selected outline to show.
-     The spoken name is set explicitly, not left to the subtree: see rowLabel in
-     knowledge.js for why the three visible lines do not make a reliable one.
+  /* --- Lot list ---------------------------------------------------------------
+     "Which lot?" answered without asking. Shown under the title and transport
+     answers, which are the only two intents that need a lot number before they
+     can say anything useful, so the status each row shows is always the one the
+     member asked about: title statuses under a title question, transport under a
+     transport one.
+     It was a picker: three buttons, press one, get the status back as a new turn.
+     Putting the status on the row deleted the reason to press it. The member asked
+     where their car is, and all three answers are now on screen at once, which is
+     a round trip and a bubble cheaper than pressing to be told one of them.
+     What the press used to add has gone with it, in two directions. The
+     explanation moved into the ⓘ beside each status, which is why the transport
+     statuses grew notes they never had. The yard and its hours moved into a panel
+     behind the location, on the same `visit` rule the sentence used. The
+     per-lot "View details" link is the one thing genuinely dropped: the link at
+     the foot of the list covers it, one level coarser.
+     So nothing here is pressable except the two things that open a panel. No
+     radio, no selected state, no hover border on the row: it is a record, and
+     drawing it as a target promises something that no longer happens.
      ------------------------------------------------------------------------- */
 
   function clearLots() {
@@ -915,84 +935,202 @@
   function renderLotPicker(want, host) {
     clearLots();
 
-    /* A div, not an li: this now nests inside the message row rather than
-       sitting beside it in the log, and only list items belong in an <ol>. */
+    /* A div, not an li: this nests inside the message row rather than sitting
+       beside it in the log, and only list items belong in an <ol>. */
     const block = document.createElement('div');
     block.className = 'chat-lots';
     block.id = 'chat-lots';
 
-    /* A named group, so a screen reader landing on the third button still knows
-       what the three of them are. Not a fieldset: that is for inputs being
-       filled in, and these are three actions. */
-    const group = document.createElement('div');
+    /* A real list, and now a horizontal one. The cards stopped being controls
+       the moment they started carrying the status, so a <ul> of <li> says what
+       they are and nothing draws a target. The label names the set, so a screen
+       reader landing on the last card knows what it is in the middle of.
+       Five cards side by side rather than five rows down: the strip is one
+       gesture the member already knows, and it costs the thing the vertical list
+       was for, which was every status on screen at once. Roughly one and a half
+       cards are visible in a 400px panel. That is the trade the reference makes,
+       and the clipped card at the panel edge is what says there are more. */
+    const group = document.createElement('ul');
     group.className = 'chat-lots-group';
-    group.setAttribute('role', 'group');
     group.setAttribute('aria-label', KB.LOT_PICKER.legend);
 
-    KB.LOTS.forEach(function (item) {
-      const row = document.createElement('button');
-      row.className = 'chat-lot';
-      row.type = 'button';
-      row.setAttribute('aria-label', KB.LOT_PICKER.rowLabel(item));
+    KB.LOTS.slice(0, LOT_LIMIT).forEach(function (item) {
+      /* Resolved through the knowledge base, never here, so the card and the
+         answer to the same number typed in cannot disagree. */
+      const status = KB.LOT_PICKER.statusFor(item.lot, want);
+      const yard = KB.LOT_PICKER.yardFor(item.lot);
 
-      /* The photo is decoration standing in for one: a silhouette on a wash, not
-         a vehicle. aria-hidden because the three lines beside it are what
-         actually identify the row, and "image" on a placeholder is noise. */
-      const photo = document.createElement('span');
-      photo.className = 'chat-lot-photo';
-      photo.setAttribute('aria-hidden', 'true');
-      photo.innerHTML = '<svg viewBox="0 0 24 24"><use href="#icon-car"></use></svg>';
+      const card = document.createElement('li');
+      card.className = 'chat-lot';
 
-      const body = document.createElement('span');
-      body.className = 'chat-lot-body';
+      /* Number, vehicle, yard: what the card is, in three lines tight enough to
+         read as one block, above the photo rather than beside it. The card is
+         220px wide, and a photo taking a column out of that left the model name
+         wrapping to three lines. */
+      const head = document.createElement('span');
+      head.className = 'chat-lot-head';
 
+      /* "#" is fine to look at and wrong to hear: screen readers say "number
+         sign" or "pound". The hash is shown and not spoken, "Lot" is both, and
+         the number belongs to both.
+         This used to be fixed by an aria-label on the row, which a plain <li>
+         has no business carrying. */
       const number = document.createElement('span');
       number.className = 'chat-lot-number';
-      number.textContent = KB.LOT_PICKER.lotPrefix + ' ' + item.lot;
+      number.innerHTML = '<span aria-hidden="true">' + KB.LOT_PICKER.lotPrefix +
+        '</span><span class="sr-only">Lot </span>';
+      number.appendChild(document.createTextNode(item.lot));
 
       const vehicle = document.createElement('span');
       vehicle.className = 'chat-lot-vehicle';
       vehicle.textContent = item.vehicle;
 
+      /* Which yard the lot is at, in body ink and nothing more. It was a blue
+         link the member pressed for the hours, then plain text with an ⓘ beside
+         it, and it is now the third line of the record.
+         Both of those were a control on a card that has one control. The hours
+         are not lost: they still close a typed status answer, gated on `visit`,
+         which is where a member asking about collection gets them.
+         On every card and not only the ones the member still has to collect
+         from, because a delivered lot was still somewhere, and it is doing the
+         job the portal's Location column does: telling two lots of the same
+         model apart. */
       const where = document.createElement('span');
       where.className = 'chat-lot-where';
-      where.textContent = item.where;
+      /* A pin in front of it, because the name on its own did not say what kind
+         of fact it was: "TX-Dallas" sat under "2022 Volvo XC90 T6 Momentum" in the
+         same ink at the same size and read as a third line of the model name.
+         A glyph rather than a heavier weight or a darker shade, both of which
+         would have made the yard compete with the status for the eye. The mark
+         says "place" at a glance and changes nothing about the type.
+         aria-hidden: the pin is what the yard name already is, and "image" in
+         front of it is noise. */
+      where.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' +
+        '<use href="#icon-pin"></use></svg>';
 
-      body.appendChild(number);
-      body.appendChild(vehicle);
-      body.appendChild(where);
+      const yardName = document.createElement('span');
+      yardName.textContent = yard.name;
+      where.appendChild(yardName);
 
-      row.appendChild(photo);
-      row.appendChild(body);
+      head.appendChild(number);
+      head.appendChild(vehicle);
+      head.appendChild(where);
 
-      row.addEventListener('click', function () {
-        answerLot(item, want);
-      });
+      /* The photo is decoration standing in for one: a silhouette on a wash, not
+         a vehicle. aria-hidden because the lines above it are what actually
+         identify the card, and "image" on a placeholder is noise. */
+      const photo = document.createElement('span');
+      photo.className = 'chat-lot-photo';
+      photo.setAttribute('aria-hidden', 'true');
+      photo.innerHTML = '<svg viewBox="0 0 24 24"><use href="#icon-car"></use></svg>';
 
-      group.appendChild(row);
+      /* The answer, and now also the way in. A band across the foot of the card
+         carrying the status label, an external-link glyph beside it, and whatever
+         qualifies the status on the line below.
+         It replaced a gray band plus a full-width "View" button under it. One
+         target instead of two elements: the band was already the thing a member
+         reads the card for, so making it the thing they press removes a control
+         without removing an action, and the card goes back to three parts.
+         Tinted with --interactive-selected-wash rather than the canvas gray it
+         used to carry. In this shelf blue means "you can act on this", which is
+         what the band now is; gray said "here is a fact" and the fact is now a
+         link. It is still the one tint on the card.
+         An anchor, not a button: it goes somewhere, and the shelf's rule is that a
+         link keeps its href for semantics and focus while chat.js swallows the
+         click. Its accessible name carries the lot number, since five bands all
+         reading "Transporter scheduled" name nothing.
+         Two lines and not one wrapping run. Every label in both lists holds a line
+         on its own, and the qualifier under it is a fact standing on its own
+         rather than the tail of a sentence. `whenLine()` rewrites it for that
+         position, since the stored form is written to run on from the label in a
+         sentence. */
+      const state = document.createElement('a');
+      state.className = 'chat-lot-status';
+      state.href = KB.LOT_PICKER.detailsHref;
+
+      /* The label and the glyph share a line, the glyph pushed to the far edge of
+         the band. Not against the last word: the labels differ in length across
+         five cards and a mark that moved with each one would read as five
+         different affordances. */
+      const line = document.createElement('span');
+      line.className = 'chat-lot-line';
+
+      const label = document.createElement('span');
+      label.className = 'chat-lot-state';
+      label.textContent = status.label;
+      line.appendChild(label);
+
+      line.insertAdjacentHTML('beforeend',
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external">' +
+        '</use></svg>');
+      state.appendChild(line);
+
+      if (status.when) {
+        const when = document.createElement('span');
+        when.className = 'chat-lot-when';
+        when.textContent = KB.LOT_PICKER.whenLine(status);
+        state.appendChild(when);
+      }
+
+      /* Last, so the name reads in the order it would be spoken: the status, then
+         when, then which lot. Inside the label it came out as
+         "...84330933Sep 8, 2:00 PM CT", the number running straight into the date. */
+      const forLot = document.createElement('span');
+      forLot.className = 'sr-only';
+      forLot.textContent = KB.LOT_PICKER.detailsLabel(item.lot);
+      state.appendChild(forLot);
+
+      /* Photo first, then what the lot is, then the answer that is also the link.
+         The photo led the card in the reference and it earns the position: five
+         cards in a strip are told apart by the vehicle before anything else is
+         read, and a member scanning for their truck finds it faster than they
+         find its number. */
+      card.appendChild(photo);
+      card.appendChild(head);
+      card.appendChild(state);
+
+      group.appendChild(card);
     });
 
     block.appendChild(group);
+
+    /* The way out of a strip that is only ever five cards long. Under the cards
+       rather than in the sentence above them, where it competed with them for the
+       same glance. */
+    const more = document.createElement('p');
+    more.className = 'chat-lots-more';
+    /* Only the page name is the anchor. "View more lots in" is the sentence
+       around it, in body ink, and the thing the member presses is the place they
+       are being sent, which is the pair the member portal draws.
+       Nodes rather than one innerHTML string, so the page label goes in as text
+       and the ampersand in "Payments & logistics" is escaped by the DOM instead
+       of relying on a bare & parsing the way it happens to today. */
+    more.appendChild(document.createTextNode(KB.LOT_PICKER.more + ' '));
+
+    const moreLink = document.createElement('a');
+    moreLink.href = KB.LOT_PICKER.moreHref;
+    moreLink.textContent = KB.LOT_PICKER.moreLink;
+
+    /* The glyph goes inside the anchor, so it takes the link's blue and moves
+       with it rather than sitting beside it as a second thing on the line.
+       aria-hidden: it is the same claim the words already make, and this shelf
+       has no "opens in a new tab" wording to pair it with. */
+    moreLink.insertAdjacentHTML('beforeend',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external">' +
+      '</use></svg>');
+    more.appendChild(moreLink);
+    block.appendChild(more);
+
     host.insertBefore(block, host.querySelector('.chat-meta'));
     scrollToLatest();
   }
 
-  /* Picking a lot reads as the member saying the number, because that is what it
-     is: the same turn they would have typed, and then the same answer. Echoing it
-     as a member bubble keeps the transcript readable afterwards, where a bare
-     status with no question above it would not be. */
-  function answerLot(item, want) {
-    clearLots();
-    pendingLookup = null;
-    missStreak = 0;
-    addMessage('member', escapeToParagraph(
-      KB.LOT_PICKER.lotPrefix + ' ' + item.lot));
-    respond('bot', thinkingDelay(item.vehicle), function (role) {
-      addMessage(role, KB.LOT_NUMBER.reply(item.lot, want));
-      setSuggestions(KB.LOT_NUMBER.chips);
-    });
-  }
 
+  /* The yard as a link that opens where it is and when it is open, the way the
+     member portal opens its own location panel from the same word.
+     Address and phone are deliberately absent: the portal shows both, and this
+     prototype holds neither. Inventing a street a member could drive to is a
+     worse fake than an incomplete panel. */
   /* Height by measurement: read, mutate, read, animate the difference. The card
      is the same node throughout, so the only thing that has to be animated is
      the gap between what it was and what it became. */
