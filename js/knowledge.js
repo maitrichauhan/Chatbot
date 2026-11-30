@@ -90,7 +90,7 @@ window.COPART_KB = (function () {
      state opens on what they were most likely about to ask. Each one is phrased
      to match its intent exactly, since tapping a chip sends the label verbatim. */
   const GREETING = {
-    title: 'Where should we start?',
+    title: 'What can I help with, Maitri?',
     body: 'Ask about your account, bidding, payments, titles, or transport.',
     chips: [
       'Why can’t I bid?',
@@ -130,11 +130,10 @@ window.COPART_KB = (function () {
      Member support hours are Monday–Friday, 6:00 AM–8:00 PM CT and Saturday,
      8:00 AM–5:00 PM CT. `hours` drives the availability check in chat.js, so
      the routing and the copy can never disagree. Sunday is absent = closed. */
-  /* Who is speaking, and the one caveat that comes with them. The AI notice
-     lives in the header subtitle rather than under the composer: it belongs
-     next to the name it qualifies, not at the far end of the panel, and it
-     swaps cleanly for the agent's role the moment a person takes over. One slot,
-     one job, always answering "who am I talking to". */
+  /* Who is speaking. The header subtitle names it in both modes, "AI chatbot"
+     under Cogent and "Live agent" under Maya: one slot, one job, always answering
+     "who am I talking to". The caveat, "AI responses may be inaccurate", sits
+     under the composer and goes away while a person is answering. */
   /* Per-answer feedback, on Cogent's turns only. A person's replies are rated
      once at the end by the survey; rating Maya line by line would be asking a
      member to grade someone mid-conversation. */
@@ -181,6 +180,9 @@ window.COPART_KB = (function () {
 
   const ASSISTANT = {
     name: 'Cogent',
+    /* Under the name in the header, where the agent's own role goes once a
+       person takes over. Sentence case, like "Live agent". */
+    role: 'AI chatbot',
     subtitle: 'AI responses may be inaccurate.'
   };
 
@@ -208,44 +210,19 @@ window.COPART_KB = (function () {
 
     /* What the agent's typing row says. Not a phase like Cogent's, which names
        the lookup it is doing: a person is composing a sentence and there is only
-       one thing to report. The name is not in it because the header two lines up
-       already carries it, and the screen-reader line supplies it separately. */
-    typingLabel: 'Typing',
+       one thing to report. It names her, "Maya is typing", so a member reading
+       the transcript rather than the header still knows who is on the other end,
+       and the one line serves both the eye and the screen reader. A function so
+       the name comes from agent.name and cannot drift from the header's, the way
+       `received` and `greeting` take it. */
+    typing: function (name) {
+      return name + ' is typing';
+    },
 
-    /* The offer. Shown when the member asks for a person, or after a repeat miss.
-       Buttons rather than chips: this is a commitment with a cost, not one more
-       suggestion, and the pair carries the primary/secondary hierarchy that says
-       which way we'd lean. The card states its own subject now, so the offer is
-       no longer carried entirely by a button label. */
-    offerTitle: 'Talk to a live agent',
-    /* Short labels, because the two lines above them already carry the subject:
-       the title names the live agent and the wait line names the wait, so the
-       buttons were repeating both back. "Wait for live agent" and "Keep asking
-       Cogent" filled 134px of a 148px half-row, which is what made the pair read
-       as crammed rather than as two choices.
-       Dropping the noun does not break the one-noun rule: that rule bans a
-       competing word for the people on a control, and these name no one. The
-       full phrase stays as the accessible name, since a screen reader reaching
-       the button does not necessarily carry the title with it.
-       "Cancel" was rejected once, on the grounds that it cancelled nothing and
-       read as leaving the conversation. That objection was raised when the card
-       had no title and the buttons carried the whole offer. The title now names
-       what is being cancelled, and the queue state's "Cancel request" makes the
-       pair read as one back-out at two stages. The accessible name still says
-       what actually happens, since "Cancel" alone does not.
-
-       Dismiss first, connect second: the primary sits on the right, which is
-       where this shelf already puts it in the end-chat confirmation and where
-       a member's eye lands last before committing. Order here is presentation
-       only. showQueue() finds the button it collapses by [data-action], not by
-       position, so the morph is unaffected by the swap. */
-    offerActions: [
-      { label: 'Cancel', aria: 'Cancel and keep asking Cogent',
-        action: 'dismiss', variant: 'btn-secondary' },
-      { label: 'Wait', aria: 'Wait for a live agent',
-        action: 'connect', variant: 'btn-primary' }
-    ],
-
+    /* No offer step: asking for a person, or a repeat miss, opens straight on
+       the connecting card. It used to ask first, "Talk to a live agent" with a
+       Cancel / Wait pair, and the designer cut it, since a member who asked has
+       already decided and the queue's own cancel is the way back out. */
     connecting: 'Connecting you to a live agent',
 
     /* A heartbeat, not a progress bar. The wait is an estimate, so a bar that
@@ -288,6 +265,14 @@ window.COPART_KB = (function () {
 
     /* No backend: the agent side is scripted. Replies cycle so a demo
        conversation does not repeat the same line twice in a row. */
+    /* The one line the agent says that is not a reply to anything. It goes out
+       when the member closes the panel mid-conversation, which is what a person
+       on the other end would actually do: check whether someone is still there.
+       It promises nothing about how long the chat stays open, because nothing
+       here models a timeout and a number a member might rely on is not ours to
+       invent. */
+    awayReply: 'Are you still there? Let me know if you would like me to keep looking into this.',
+
     replies: [
       '<p>Thanks. Let me pull that up on your account.</p>',
       '<p>Understood. Can you give me the lot number so I can check the record?</p>',
@@ -467,6 +452,13 @@ window.COPART_KB = (function () {
     return DOCUMENTS.filter(function (d) { return d.name === name; })[0];
   }
 
+  /* The upload link, a plain inert link in both places it appears: mid-sentence
+     in the eligibility answer ("Upload your X and we will review it") and on its
+     own line under a rejected document ("Upload a replacement here"), where the
+     caller puts it after a <br>. It used to draw a trailing chevron on the
+     documents line, the lot-card band's "go here" mark; that is gone at the
+     designer's call, so the link carries the direction in its words ("here")
+     rather than a glyph, the way every other link in the shelf does. */
   function uploadLink(text) {
     return '<a href="' + PAGES.upload.href + '">' + escapeHtml(text) + '</a>';
   }
@@ -479,8 +471,8 @@ window.COPART_KB = (function () {
       const head = '<strong>' + escapeHtml(d.name) + '</strong> is <strong>' +
         escapeHtml(d.status) + '</strong>, ' + escapeHtml(d.when) + '.';
       return d.why
-        ? '<p>' + head + ' It came back because ' + escapeHtml(d.why) + '. ' +
-          uploadLink('Upload a replacement') + '</p>'
+        ? '<p>' + head + ' It came back because ' + escapeHtml(d.why) + '.<br>' +
+          uploadLink('Upload a replacement here') + '</p>'
         : '<p>' + head + ' Nothing to do while it is in review.</p>';
     });
 
@@ -558,12 +550,25 @@ window.COPART_KB = (function () {
          the same strip of cards and the cards look identical either way, so the
          only thing saying whether these are title statuses or transport ones was
          the question the member had already stopped looking at.
-         "Or you may type a lot number" stays, and stays second, because a member
-         holding the number should not have to hunt a strip for it, and the strip
-         is only the most recent five. */
+         The typed route stays, and stays second, because a member holding the
+         number should not have to hunt a strip for it, and the strip is only the
+         most recent five.
+         Two sentences rather than one joined by "or", because the line was doing
+         two jobs: saying what is on screen and saying what else can be done. It
+         also said "below" twice, pointing at two different places, the cards for
+         the first and the composer for the second, so a member sent below once
+         was sent below again to somewhere else. Both are gone. Vallejo's writing
+         guide asks for active voice and names "Below is..." style inversion as
+         what to avoid, and it asks for the imperative on an instruction, which
+         is why "you may type" is now "enter": "may" grants permission nobody
+         needs and reads as the hedging the guide rules out.
+         No number in it. "Five" would be accurate today and is a promise about
+         two constants at once, LOTS here and LOT_LIMIT in chat.js, so a sixth lot
+         or a changed limit would make the sentence wrong. "Most recently" already
+         carries the ordering, which is the part that answers "why these?". */
       body:
-        '<p>Below is the title status for your most recently won lots, or you ' +
-        'may type a lot number below.</p>',
+        '<p>These are your most recently won lots and their title status. ' +
+        'To check a different lot, enter its number.</p>',
       chips: ['When do I get the title?']
     },
 
@@ -576,10 +581,55 @@ window.COPART_KB = (function () {
                 'transport status', 'delivery status', 'track my vehicle',
                 'track my delivery', 'when will my vehicle arrive',
                 'when will my car be delivered', 'has my car shipped'],
+      /* The title intent's line, with the status renamed. The two are deliberately
+         one sentence apart: the strip is identical either way, so the status name
+         is the only thing telling a member which axis they are reading. */
       body:
-        '<p>Below is the transport status for your most recently won lots, or ' +
-        'you may type a lot number below.</p>',
+        '<p>These are your most recently won lots and their transport status. ' +
+        'To check a different lot, enter its number.</p>',
       chips: ['When can I pick up?', 'Can Copart ship it?']
+    },
+
+    {
+      id: 'payment-status',
+      lookup: 'payment',
+      cards: true,
+      /* `phrases` only, and that is the whole safety argument for this intent.
+         Intents are matched before the knowledge base is reached, phrases are
+         unanchored substrings worth 6 against a threshold of 2, and payment is
+         the single largest topic in the KB, roughly eighty entries. One loose
+         `strong` or `terms` token here, `payment` or `pay` or `fee` or `balance`,
+         would shadow all of them permanently and there would be nothing in the
+         logs to say why.
+         So every phrase below is possessive and lot-scoped, and three substrings
+         are specifically forbidden however tempting they look. `payment due`
+         would swallow the "When is payment due?" chip, which is a KB question and
+         is offered by this very intent. `my payment` would swallow the
+         payment-rejection alias and with it the "Why was my payment rejected?"
+         chip. And any bare money word would swallow the policy answers about
+         methods, fees and deadlines, which are the questions most members asking
+         about payment are actually asking. */
+      phrases: ['payment status', 'my payment status', 'payment status for my lot',
+                'how much do i owe', 'what do i owe', 'is my lot paid',
+                'have i paid for my lot', 'amount due on my lot', 'my lot balance',
+                'outstanding balance', 'my lot invoice', 'is my vehicle paid for'],
+      /* Names the axis, like its two neighbours, and then the ordering, which they
+         do not have to. Their strips are the account's own order, so there is
+         nothing to explain; this one is resorted, and a member who reads "most
+         recently won" above five cards that are plainly not in that order is owed
+         the sentence that says so.
+         "Most urgent first" rather than "most owed first": the sort leads on
+         state, not amount, so a sentence promising the biggest figure first would
+         be wrong the moment a small overdue lot outranks a large due one, which is
+         exactly the case the ordering exists to produce. */
+      body:
+        '<p>These are your most recently won lots and their payment status, ' +
+        'most urgent first. To check a different lot, enter its number.</p>',
+      /* Both point back out at the knowledge base, which is where payment policy
+         lives: this intent answers what one lot owes and nothing else. Neither
+         string substring-matches any phrase above, so pressing one reaches the KB
+         and the rejection alias rather than looping back here. */
+      chips: ['When is payment due?', 'Why was my payment rejected?']
     },
 
     {
@@ -746,14 +796,80 @@ window.COPART_KB = (function () {
       note: 'This lot reached the delivery address.' }
   ];
 
+  /* The third axis, and the only one that is not the portal's own list. Title and
+     transport are 14 and 12 labels transcribed from the member portal; payment is
+     three states from the design, so it is keyed by name rather than indexed.
+     That is not a stylistic difference. Two of the three labels read "$2,211.55
+     due" and "$20.34 overdue", so the label is the lot's own amount and cannot be
+     a stored string the way "Mail ordered" can. Only the note is fixed per state,
+     and `paymentFor()` builds the rest.
+     The two unpaid notes say what being unpaid **blocks**, and it is the same
+     claim the other two axes already make from their own side: 'Mail hold' and
+     'Delivery hold' in the lists above carry "We cannot mail the title until the
+     lot is paid in full" and "We cannot book delivery until the lot is paid in
+     full". It names both, because the state cannot know which of the two is
+     holding this lot. The wording is **not** quoted from them, at the designer's
+     call: the second half reads "arrange transport", where `Delivery hold` says
+     "book delivery". Deliberate, and both unpaid notes carry it, so the two cards
+     in one strip cannot say the same thing two ways. Payment is the axis a member
+     reads before anything has been arranged, so "book" presumes a delivery that
+     may not be ordered yet, while the transport status is by definition already on
+     a lot with an order in flight. If those notes are reworded, reword them
+     together.
+     What the overdue note does **not** name is a penalty. No late fee is modelled
+     anywhere here, and a charge a member might plan around is not ours to invent,
+     for the same reason the pending document carries no turnaround time. */
+  const PAYMENT_STATES = {
+    /* No note: `paymentLine()` writes the paid answer as one sentence. */
+    paid: {},
+    due: { note: 'We cannot mail the title or arrange transport until the lot is paid in full.' },
+    overdue: { note: 'The due date has passed. We cannot mail the title or arrange transport ' +
+      'until the lot is paid in full.' }
+  };
+
+  /* For a number the member typed in that is not one of their five won lots. The
+     order is the list `pickStatus` indexes into, so it is data, not decoration. */
+  const PAYMENT_ORDER = ['due', 'overdue', 'paid'];
+
+  /* Dates for a hashed lot's due state. Authored literals picked by the same hash,
+     like every other date in these fixtures: nothing here computes a date, and a
+     due date counted forward from today would make the demo read differently in
+     a month. */
+  const PAYMENT_DATES = ['Dec 12', 'Jan 9', 'Feb 6'];
+
+  /* How urgent each state is, and so what order the strip runs in: overdue, then
+     due, then paid, with the amount only breaking ties inside a state. Separate
+     from `PAYMENT_ORDER` above, which exists to be indexed by a hash and whose
+     sequence means nothing. Two lists rather than one sorted by rank, because
+     reordering the hashed one would silently reassign every typed lot's state. */
+  const PAYMENT_RANK = { overdue: 0, due: 1, paid: 2 };
+
+  const MONEY = new Intl.NumberFormat('en-US', {
+    style: 'currency', currency: 'USD'
+  });
+
+  /* Amounts are stored as integer cents so the strip's sort is exact and a
+     rounding error cannot put two cards in the wrong order. This is the one place
+     they become words. */
+  function money(cents) {
+    return MONEY.format(cents / 100);
+  }
+
   /* Derived from the lot number rather than drawn at random, so asking about the
-     same lot twice gives the same answer, the way a real lookup would. */
-  function pickStatus(list, lot, salt) {
+     same lot twice gives the same answer, the way a real lookup would.
+     Split out from `pickStatus` because the payment axis needs the raw number as
+     well as a list index: it hashes once for the state and again for the amount,
+     and recomputing the loop in a second place is how the two drift apart. */
+  function lotHash(lot) {
     let hash = 0;
     for (let i = 0; i < lot.length; i += 1) {
       hash = (hash * 31 + lot.charCodeAt(i)) >>> 0;
     }
-    return list[(hash + salt) % list.length];
+    return hash;
+  }
+
+  function pickStatus(list, lot, salt) {
+    return list[(lotHash(lot) + salt) % list.length];
   }
 
   /* The member's most recently won lots, for the carousel that answers "which
@@ -774,13 +890,50 @@ window.COPART_KB = (function () {
      TRANSPORT_STATUSES the list went from 13 to 12, the numbers collided mod 12,
      and every row answered 'Transporter scheduled'. Recheck the whole set if
      either list changes length again, and when adding a lot check it against both
-     lists, not just the one you happen to be looking at. */
+     lists, not just the one you happen to be looking at.
+     That invariant binds **title and transport only**, and payment replaces it
+     with a harder one. Three payment states cannot give five lots five distinct
+     answers, so payment is written on the row rather than hashed, the way `where`
+     and `vehicle` already are; a number the member types in still hashes.
+     What the row is not free to say is the part worth reading twice. **Payment is
+     the first axis that makes a claim about the other two**, and two statuses in
+     the lists above already make the same claim back: TITLE_STATUSES 'Mail hold'
+     (awaiting lot payment) says "We cannot mail the title until the lot is paid in
+     full", and TRANSPORT_STATUSES 'Delivery hold' (awaiting payment) says the same
+     about booking delivery. So a lot hashing to either of those cannot be marked
+     paid, and a lot whose title is already mailed or whose delivery is already
+     booked cannot be marked unpaid. Run against the hashes those two rules leave
+     no choice at all: 61015838 lands on Delivery hold and 47230006 on Mail hold,
+     so those two are the unpaid ones, and the other three are paid because their
+     titles are out and their transport is booked.
+     That makes this the nastier of the two traps on this list. A collision on the
+     distinctness rule announces itself as two cards saying the same thing; a
+     collision on this one shows up only as a card reading "Paid" beside a note
+     saying we cannot mail the title until the lot is paid. It has to be rechecked
+     for the same reason and at the same moment as the other: which lot lands on a
+     hold status is a function of the two list lengths.
+     `owed` is in **integer cents** so the strip's sort is exact: the payment
+     answer orders the cards by it, highest first, and a float would be the one
+     thing that could put two cards in the wrong order. `turns` is the date a due
+     payment goes overdue and belongs only to the due state. The two amounts are
+     the design's own figures, so both payment frames can be read back off the
+     running prototype rather than only off Figma. */
   const LOTS = [
-    { lot: '84330933', vehicle: '2022 Volvo XC90 T6 Momentum', where: 'TX-Dallas' },
-    { lot: '61015838', vehicle: '2019 Toyota RAV4 LE',         where: 'TX-Grand Prairie' },
-    { lot: '61039595', vehicle: '2021 Ford F-150 XLT',         where: 'TX-Fort Worth' },
-    { lot: '47230006', vehicle: '2018 Nissan Altima 2.5 SV',   where: 'TX-Dallas' },
-    { lot: '52841001', vehicle: '2020 Chevrolet Equinox LT',   where: 'TX-Grand Prairie' }
+    { lot: '84330933', vehicle: '2016 BMW 640i Gran Coupe',     where: 'TX-Dallas',
+      photo: 'img/lots/bmw-6-gran-coupe.webp',
+      payment: { state: 'paid',    owed: 0 } },
+    { lot: '61015838', vehicle: '2019 Toyota Highlander LE',    where: 'TX-Grand Prairie',
+      photo: 'img/lots/toyota-highlander.webp',
+      payment: { state: 'due',     owed: 221155, turns: 'Dec 12' } },
+    { lot: '61039595', vehicle: '2014 Chevrolet Silverado LTZ', where: 'TX-Fort Worth',
+      photo: 'img/lots/chevrolet-silverado.webp',
+      payment: { state: 'paid',    owed: 0 } },
+    { lot: '47230006', vehicle: '2017 Ford Fusion Titanium',    where: 'TX-Dallas',
+      photo: 'img/lots/ford-fusion.webp',
+      payment: { state: 'overdue', owed: 2034 } },
+    { lot: '52841001', vehicle: '2016 BMW X5 xDrive35i',        where: 'TX-Grand Prairie',
+      photo: 'img/lots/bmw-x5.webp',
+      payment: { state: 'paid',    owed: 0 } }
   ];
 
   /* The yards these lots sit in. Fake, like the rest: real yard pages and real
@@ -804,15 +957,41 @@ window.COPART_KB = (function () {
       hours: 'Monday–Friday, 8:00 AM–4:30 PM CT' }
   ];
 
+  /* Vehicles for a lot number the member types in that is not one of their five
+     won lots. Fake and hash-derived, the way the status and the yard already are:
+     a typed number has no record here, so `vehicleFor` picks one of these by the
+     same hash the statuses use, and the card names a vehicle instead of leaving
+     its title as the bare lot number. Keyed to the number so a lot names the same
+     vehicle across retries, which is the whole reason the statuses are hashed and
+     not random. Deliberately none of the five won lots' own vehicles: those are
+     returned directly by `vehicleFor`, and the split keeps a typed number that
+     happens to collide from being dressed as a lot the member already owns. */
+  const VEHICLES = [
+    { name: '2015 Toyota Camry LE',          photo: 'img/lots/toyota-camry.webp' },
+    { name: '2013 BMW 650i Gran Coupe',      photo: 'img/lots/bmw-6-gran-coupe.webp' },
+    { name: '2018 BMW X5 xDrive40e',         photo: 'img/lots/bmw-x5.webp' },
+    { name: '2017 Toyota Highlander XLE',    photo: 'img/lots/toyota-highlander.webp' },
+    { name: '2015 Chevrolet Silverado LT',   photo: 'img/lots/chevrolet-silverado.webp' },
+    { name: '2018 Ford Fusion SE',           photo: 'img/lots/ford-fusion.webp' },
+    { name: '2013 Toyota Camry SE',          photo: 'img/lots/toyota-camry.webp' }
+  ];
+
   /* One resolver for both places a status is read: the lot rows, which now show
      it on the card, and the answer to a typed number. The salts used to live at
      the single call site; with two, a copy of `pickStatus(TITLE_STATUSES, lot, 0)`
      in the other file is how the card and the sentence end up disagreeing about
-     the same lot after somebody edits one of them. */
+     the same lot after somebody edits one of them.
+     Title is the default rather than an arm of a two-way ternary, and that is
+     load-bearing now there are three axes. A bare lot number with no pending
+     lookup arrives here with `want` unset, and the old shape sent it to the
+     transport list; nothing hit it because both call sites defaulted to 'title'
+     themselves before calling. One of those was in the other file, which is the
+     duplicate this function exists to prevent, so the default lives here and the
+     caller passes `want` through untouched. */
   function statusFor(lot, want) {
-    return want === 'title'
-      ? pickStatus(TITLE_STATUSES, lot, 0)
-      : pickStatus(TRANSPORT_STATUSES, lot, 7);
+    if (want === 'payment') return paymentFor(lot);
+    if (want === 'transport') return pickStatus(TRANSPORT_STATUSES, lot, 7);
+    return pickStatus(TITLE_STATUSES, lot, 0);
   }
 
   /* A lot in the list is shown its own yard, so that is the yard the answer has
@@ -829,6 +1008,82 @@ window.COPART_KB = (function () {
     return pickStatus(YARDS, lot, 3);
   }
 
+  /* The vehicle a card names. A won lot carries its own, read straight off the
+     row. A number the member typed in that is not one of the five has no vehicle
+     here, so it falls back to the same hash the statuses and the yard use, which
+     keeps an unknown number naming one stable vehicle across retries. Salt 11,
+     clear of the salts already in use (0 title, 7 transport, 3 yard, 5 licence),
+     though with a list of its own length the salt only shifts the index. */
+  function vehicleFor(lot) {
+    const known = LOTS.filter(function (item) { return item.lot === lot; })[0];
+    if (known) return known.vehicle;
+    return pickStatus(VEHICLES, lot, 11).name;
+  }
+
+  /* The photo that goes with `vehicleFor`'s answer, off the same row or the same
+     hash, so a card's picture and its title always name the same car. The photos
+     are real auction shots reused across lots: this is a prototype, and a
+     repeated picture is a smaller lie than a car that does not match its title. */
+  function photoFor(lot) {
+    const known = LOTS.filter(function (item) { return item.lot === lot; })[0];
+    if (known) return known.photo;
+    return pickStatus(VEHICLES, lot, 11).photo;
+  }
+
+  /* What a lot owes. Same shape as the other two axes, `{ label, note }`, so the
+     status band draws it without knowing which axis it is looking at, plus the
+     `state` and `owed` the sentence and the strip's ordering read.
+     Known lots answer from their own row (see the note on LOTS); a typed number
+     hashes, salt 13, clear of the salts in use (0 title, 7 transport, 3 yard,
+     5 licence, 11 vehicle). The amount is derived from the same hash rather than
+     a second one, so one number is all a lot needs to name the same figure on
+     every retry, and the range runs $10.00 to about $5,000 to sit alongside the
+     authored five without any of them looking like the odd one out. 499000 is not
+     a multiple of 3, and that is the reason it is not a round 500000: the state is
+     the hash mod 3, and a modulus keeping a factor of 3 would leave the amount
+     carrying the state's own residue, so the two would stop being independent the
+     moment somebody added a fourth state.
+     No `when` on any of the three. The design draws all three bands as a single
+     line, and the band hugs its content, so leaving the field off is the whole of
+     it: there is no second line to suppress. */
+  function paymentFor(lot) {
+    const known = LOTS.filter(function (item) { return item.lot === lot; })[0];
+    const record = known ? known.payment : hashedPayment(lot);
+
+    return {
+      state: record.state,
+      owed: record.owed,
+      turns: record.turns,
+      /* "$2,211.55 due" and "$20.34 overdue": the state word is the qualifier,
+         which is why it belongs in the label rather than on a second line. The
+         design writes "due" on the overdue band too; this says overdue, because
+         two bands reading the same word for two different states is the one thing
+         a member scanning the strip cannot recover from. */
+      label: record.state === 'paid' ? 'Paid' : money(record.owed) + ' ' + record.state,
+      note: PAYMENT_STATES[record.state].note
+    };
+  }
+
+  function hashedPayment(lot) {
+    const state = pickStatus(PAYMENT_ORDER, lot, 13);
+    if (state === 'paid') return { state: 'paid', owed: 0 };
+    return {
+      state: state,
+      /* Remixed before the modulus, not hashed straight. `lotHash` is the
+         classic times-31 rolling hash, so two lot numbers differing in the last
+         digit differ by exactly 1, and `% 499000` preserves that: 10000001 and
+         10000002 owed $111.12 and $111.13, which is a tell no real pair of
+         invoices would show. Knuth's multiplicative constant through `Math.imul`
+         avalanches the low bits so adjacent numbers land far apart, and `imul`
+         rather than `*` because the product overflows the 53 bits a JS number
+         keeps exactly and would quietly round. Still pure, so a given lot still
+         names the same figure on every retry. 499000 stays deliberately not a
+         multiple of 3, or the amount would carry the state's own residue. */
+      owed: 1000 + (Math.imul(lotHash(lot), 2654435761) >>> 0) % 499000,
+      turns: state === 'due' ? pickStatus(PAYMENT_DATES, lot, 13) : undefined
+    };
+  }
+
   /* Where it is and when you can get to it. Emitted once per answer even when
      both statuses are given, because the lot is in one place either way. */
   function yardLine(lot) {
@@ -840,32 +1095,98 @@ window.COPART_KB = (function () {
   /* The status name is bold. Unmarked it dissolves into the sentence, and "the
      title status is Mail ordered, Aug 20" is a sentence you have to read twice
      to find the answer in. The explanation follows as its own line so the
-     status itself stays scannable. */
+     status itself stays scannable.
+     No "View details" link on the sentence: this answer always comes with the
+     lot's card under it, and the card's status band is itself that link, so a
+     link in the text would be the same destination twice, an inch apart. */
   function statusLine(lot, term, status) {
-    const link = '<a href="' + PAGES.paymentsLogistics.href + '">View details' +
-      '<span class="sr-only"> for lot ' + lot + '</span></a>';
-
     const head = 'For lot #' + lot + ' the ' + term + ' is <strong>' + status.label +
       '</strong>' + (status.when ? ', ' + status.when : '') + '.';
 
     return status.note
-      ? '<p>' + head + '</p><p>' + status.note + ' ' + link + '</p>'
-      : '<p>' + head + ' ' + link + '</p>';
+      ? '<p>' + head + '</p><p>' + status.note + '</p>'
+      : '<p>' + head + '</p>';
+  }
+
+  /* Payment gets its own sentence rather than going through `statusLine()`, and
+     not for style. That builds "For lot #N the payment status is <strong>{label}
+     </strong>", and this axis's labels are amounts, so it would read "the payment
+     status is $2,211.55 due", which says the status is a number. It has nowhere
+     to put the date clause either, and nowhere to mark the overdue figure red.
+     What is bold here is the **amount**, where the other two bold the label: the
+     amount is the answer, and the state word after it is what qualifies it.
+     Sentence case throughout, per the shelf, so "is paid." rather than the
+     design's "is Paid.", and the date takes the shelf's own short form, "Dec 12"
+     rather than "12/12/2026", the way every other date in these fixtures is
+     written. The opener is "Lot 84330933", not the "For lot #84330933" the other
+     two use: the sentence is the design's, and it matches the "Lot 84330933 ·
+     TX-Dallas" line already on the card under it. */
+  function paymentLine(lot) {
+    const payment = paymentFor(lot);
+
+    /* One sentence, not a headline and a note: "is paid." followed by "This lot
+       is paid in full" said the same thing twice. The unpaid states keep the
+       pair, because their note says what being unpaid blocks, which the
+       headline does not. */
+    if (payment.state === 'paid') {
+      return '<p>Lot ' + lot + ' is paid in full, so nothing is outstanding on it.</p>';
+    }
+
+    const note = '<p>' + payment.note + '</p>';
+
+    const overdue = payment.state === 'overdue';
+    const amount = '<strong' + (overdue ? ' class="chat-amount-overdue"' : '') + '>' +
+      money(payment.owed) + '</strong>';
+    const tail = overdue
+      ? ' overdue.'
+      : ' due, which turns overdue on ' + payment.turns + '.';
+
+    return '<p>Lot ' + lot + ' has a payment of ' + amount + tail + '</p>' + note;
   }
 
   /* A bare lot number, sent in reply to "give me your lot number". `want` is
      whichever status the member originally asked about, so the answer addresses
      the question they actually posed; with no context, both are given. */
   const LOT_NUMBER = {
-    pattern: /^[#\s]*(\d[\d\s-]{5,11}\d)[#\s]*$/,
+    /* The whole message is a lot number, on its own. An optional "lot" leads it
+       so "lot#84330933" and "lot 84330933" read the same as the bare digits: the
+       composer's own placeholder asks for a number, but a member who types the
+       word in front of it means the same thing and used to fall to the generic
+       miss because the letters failed the digits-only anchor. */
+    pattern: /^(?:lot)?[#\s]*(\d[\d\s-]{4,11}\d)[#\s]*$/i,
+    /* A lot number named inside a question, "what is the title status of
+       lot#1234565", so a member who gives the number in the same breath as the
+       question gets that one lot back rather than the whole strip of their won
+       lots. Scoped by its caller to messages that already matched a lot intent,
+       so a stray figure in some other question is not read as a lot. The floor is
+       six digits: real lot numbers run six and up ("lot#145676"), and six sits
+       above the four-digit model years a member types in the same breath ("my
+       2022 volvo"), so a year is never mistaken for a lot. Digits with dashes but
+       no spaces, since an embedded number is typed in one run; the bare pattern
+       above keeps the looser spacing for a lone number. */
+    find: function (message) {
+      const m = message.match(/(\d[\d-]{4,11}\d)/);
+      return m ? m[1].replace(/-/g, '') : null;
+    },
     reply: function (lot, want) {
       /* Eligibility is a different question about the same number, so it answers
          first and returns: the status lines below would tell a member who cannot
          bid on a lot where its title is, which is not what they asked. */
       if (want === 'eligibility') return ELIGIBILITY.reply(lot);
 
+      /* Payment likewise: its own sentence, and it returns before the yard line
+         below can fire. No payment state carries `visit`, and none should: a
+         balance is settled in the account, not collected at a gate, so opening
+         hours under "you owe $2,211.55" would be answering a question nobody
+         asked with an address that cannot help. */
+      if (want === 'payment') return paymentLine(lot);
+
+      /* One status, the one asked for. A bare number carries no question, so it
+         falls to the title status, which is also what the card's band shows when
+         nothing was asked: the sentence and the band say the same thing rather
+         than the sentence answering both while the band answers one. */
       const title = want !== 'transport' ? statusFor(lot, 'title') : null;
-      const transport = want !== 'title' ? statusFor(lot, 'transport') : null;
+      const transport = want === 'transport' ? statusFor(lot, 'transport') : null;
 
       /* The yard closes the answer only when the member is the one collecting and
          has not done it yet, which is what `visit` marks. Delivered, mailed,
@@ -904,11 +1225,51 @@ window.COPART_KB = (function () {
        noise in front of eight digits. It used to be set solid, "Lot#", and the
        reference sets the word and the number apart with the hash against the
        digits, which is how the member portal writes it. */
-    lotPrefix: 'Lot #',
+    /* Spelled out, not "Lot #". The hash had to be hidden from a screen reader,
+       which says "number sign", so it took an aria-hidden span and an sr-only
+       "Lot " beside it to read correctly. The word carries both jobs on its own. */
+    lotPrefix: 'Lot ',
+    /* Between the number and the yard on the card's second line. A middot with a
+       space each side, which is how the member portal separates the pair. */
+    metaSeparator: ' \u00B7 ',
     /* Both resolvers, so the rows and a typed number cannot answer differently
        about the same lot. */
     statusFor: statusFor,
     yardFor: yardFor,
+    vehicleFor: vehicleFor,
+    photoFor: photoFor,
+    paymentFor: paymentFor,
+    /* What order the strip runs in. Title and transport are the account's own
+       won inventory, newest first, and the list is already in that order, so they
+       get it back untouched.
+       Payment is the one axis that reorders, and it ranks by **state first, then
+       amount**: every overdue lot, then every due lot, then the paid ones, and
+       within each of those the larger amount first. It sorted on amount alone
+       first, which put a large due lot above a small overdue one, and that is the
+       wrong advice: a member asking what they owe is asking what to deal with
+       first, and what makes a payment urgent is that its date has passed, not
+       that the figure is big. A $20.34 overdue lot is blocking a title today; a
+       $2,211.55 due lot is not blocking anything yet. Amount only breaks ties
+       inside a state, where the dates are equally passed or equally not.
+       `PAYMENT_RANK` is that order, and it is a lookup rather than a comparator
+       chain so the sequence is stated in one readable place. Paid is last by
+       rank rather than by its zero, so a paid lot stays last even if some later
+       state carries a zero amount too.
+       Here rather than in the renderer because the rule is about the data, and a
+       **copy**, because `LOTS` is the one list every other answer reads and an
+       in-place `sort()` would leave the title strip permanently reordered by
+       whatever the member last asked about payment. */
+    order: function (items, want) {
+      if (want !== 'payment') return items;
+      return items.slice().sort(function (a, b) {
+        const one = paymentFor(a.lot);
+        const two = paymentFor(b.lot);
+        if (PAYMENT_RANK[one.state] !== PAYMENT_RANK[two.state]) {
+          return PAYMENT_RANK[one.state] - PAYMENT_RANK[two.state];
+        }
+        return two.owed - one.owed;
+      });
+    },
     /* Openings for the two panels a row can open. The status one is named after
        the label it explains, so three info buttons in a list are three distinct
        names rather than three "More info". */
@@ -940,23 +1301,31 @@ window.COPART_KB = (function () {
     },
     detailsHref: PAGES.paymentsLogistics.href,
 
+    /* The group label when one lot is shown on its own, in answer to a number the
+       member typed, rather than the five recent lots. "Your most recently won
+       lots" is a promise about the set, and a single named lot is not that set,
+       so it names the lot instead. */
+    oneLegend: function (lot) {
+      return 'Lot ' + lot;
+    },
+
     /* The way out of a list that is only ever three rows long. It replaces the
        "you can also check this yourself" paragraph that used to sit under the
        rows: an escape from a list reads better at the foot of that list than in
        a sentence above it, where it competed with the rows for the same glance.
-       Two strings, because only the second is the link. "View more lots in" is
-       the sentence the member reads and the page name is the thing they can
-       press, which is how the member portal draws it and how it was drawn in the
-       reference. It was one anchor over the whole line, and a blue semibold
-       "View more lots in" was claiming the verb is pressable too.
-       The external-link glyph the reference draws is on it, at the designer's
-       call. Worth knowing what it costs: every link in this prototype is inert,
-       so the icon is the one part of the row making a promise nothing keeps. It
-       is drawn page-local in `index.html` as `#icon-external`, and it is the
-       markup in `chat.js` that carries it, not this string, since a string that
-       held an <svg> would be content and layout in one place. */
-    more: 'View more lots in',
+       Three strings, because only the middle one is the link: "Go to " and " to
+       view all lots." are the sentence the member reads and the page name is the
+       thing they can press, which is how the member portal draws the pair. It was
+       one anchor over the whole line once, and a blue semibold verb was claiming
+       the sentence is pressable too.
+       No glyph on it any more. The reference draws an external-link mark here, but
+       every link in this prototype is inert, so the icon was the one part of the
+       row making a promise nothing keeps; the words carry the destination without
+       it. `chat.js` assembles the three, since a string that held an <svg> would
+       be content and layout in one place. */
+    more: 'Go to',
     moreLink: PAGES.paymentsLogistics.label,
+    moreTail: 'to view all lots.',
     moreHref: PAGES.paymentsLogistics.href
   };
 

@@ -1,0 +1,4 @@
+tools/
+.vercel/
+.env.local
+.venv/

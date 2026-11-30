@@ -3,7 +3,288 @@
    Extends the Shelf, Chip, Textarea, and Button primitives. Every value below
    resolves to a Vallejo token; the file adds only what the system has no
    component for: message bubbles and the typing indicator.
+
+   The token values are Vallejo 7.0's; the token NAMES are still 1.2's, on
+   purpose. See the block directly below.
    ========================================================================== */
+
+/* --- Vallejo 7.0 colour refresh, scoped to the shelf ----------------------
+   The port from 1.2 to 7.0, done as "refresh the values, keep the structure".
+   The host Copart page stays on 1.2 (vendor/tokens.css is still linked first);
+   only the three chatbot roots are moved to 7.0, and only their colour.
+
+   Why redeclare here at all, and why both layers. Custom properties substitute
+   at the point a var() is DECLARED, not where it is used, so 1.2's
+   `--text-primary: var(--gray-900)` in vendor/tokens.css already computed
+   against 1.2's #1D222A before this file loads, and inherits down as that
+   computed ink. Overriding only the primitive rungs on the shelf would never
+   reach it. So the whole semantic layer is repeated below: on this scope its
+   var()s re-resolve against the 7.0 rungs, and the entire 1.2 mapping shape
+   (`--error-accent: var(--error-600)`, `--surface-subtle: var(--gray-150)`, …)
+   carries 7.0 values through untouched.
+
+   Names stay 1.2's (`--gray-*`, not `--neutral-*`): the shelf and copart.css
+   consume `--gray-*` and the semantic tokens by those names, so this is where
+   "keep structure" lives. The gray rungs simply take 7.0's neutral hexes.
+
+   What is NOT here, and why it does not need to be: spacing, radius, motion
+   (`--duration-*`/`--ease-*`), z-index (`--layer-*`) and the font stacks are
+   consumed directly (never through a :root semantic), so they resolve at the
+   consuming element and inherit 1.2's :root unchanged. Their 1.2 values equal
+   7.0's anyway (4/8/12… spacing, 4/6/8/12/16 radius, Inter/JetBrains Mono),
+   except the two 7.0 dropped entirely, `--radius-pill` and the motion set,
+   which the shelf still needs and 1.2 still supplies. The 1.2 elevation/shadow
+   system is likewise kept: 7.0 ships only five flat `--shadow-*` and no bevel
+   primitives, and the shelf's buttons and cards are built on 1.2's bevelled
+   elevations. `--gold` is host-only and 7.0-dropped, so it is left off scope.
+
+   Two rungs have no 7.0 home. `--gray-150` (#ECEEF2, the member bubble via
+   `--surface-subtle`) lands on neutral-100 #edeff2, the same colour to the eye,
+   because 7.0's ladder has no 150 step. `--gray-100` (surface-sunken) takes the
+   same rung; 7.0 coarsened the two adjacent light grays into one. */
+.cp-fab#chat-launcher,
+#chat-scrim,
+#chat-shelf {
+  /* Primitives: gray rungs carry 7.0's neutral hexes */
+  --gray-0: #ffffff;
+  --gray-50: #f6f7f8;
+  --gray-100: #edeff2;
+  --gray-150: #edeff2;   /* was #ECEEF2; 7.0 has no 150, neutral-100 is the match */
+  --gray-200: #d5dae0;
+  --gray-300: #bac1cb;
+  --gray-400: #9aa3b0;
+  --gray-500: #7c8593;
+  --gray-600: #626b78;
+  --gray-700: #4a5159;
+  --gray-800: #343a42;
+  --gray-900: #21262d;
+  --gray-950: #0d1117;
+  --blue-50: #eff4ff;
+  --blue-100: #dbe7fd;
+  --blue-200: #b1ccfe;
+  --blue-300: #82adfc;
+  --blue-400: #5a8df1;
+  --blue-500: #3970de;
+  --blue-600: #2059cc;
+  --blue-700: #1046b4;
+  --blue-800: #043599;
+  --blue-900: #032773;
+  --success-50: #e9f5ec;
+  --success-100: #cfead5;
+  --success-200: #a6d9b3;
+  --success-300: #7ec28e;
+  --success-400: #4ea668;
+  --success-500: #388953;
+  --success-600: #2a6f42;
+  --success-700: #205633;
+  --success-800: #153e24;
+  --success-900: #0d2717;
+  --warning-50: #fff7e6;
+  --warning-100: #ffeec7;
+  --warning-200: #fbd989;
+  --warning-300: #f5c24e;
+  --warning-400: #e9a824;
+  --warning-500: #cc8a15;
+  --warning-600: #a86f10;
+  --warning-700: #744b0b;
+  --warning-800: #5d3c09;
+  --warning-900: #3d2706;
+  --error-50: #fef0ef;
+  --error-100: #fddedd;
+  --error-200: #fabab5;
+  --error-300: #f58d86;
+  --error-400: #ee5e54;
+  --error-500: #da3a2f;
+  --error-600: #c3251a;   /* now exactly Figma's overdue #c3251a; retires the #C20022 approximation */
+  --error-700: #942018;
+  --error-800: #6a1a14;
+  --error-900: #44140e;
+
+  /* Semantic layer, repeated so its var()s re-resolve against the rungs above */
+  --text-primary: var(--gray-900);
+  --text-secondary: var(--gray-700);
+  --text-tertiary: var(--gray-500);   /* 7.0 moved tertiary from 600 to 500 */
+  --text-display-muted: var(--gray-500);
+  --text-inactive: var(--gray-600);   /* 7.0's readable quiet ink: placeholders, messages, descriptions */
+  --text-disabled: var(--gray-400);
+  --text-inverse: var(--gray-0);
+  --text-link: var(--blue-600);
+  --text-link-hover: var(--blue-700);
+  --text-on-header: var(--gray-0);
+  --text-on-header-muted: var(--gray-400);
+  --surface-raised: var(--gray-0);
+  --surface-canvas: var(--gray-50);
+  --surface-sunken: var(--gray-100);
+  --surface-deep: var(--gray-950);
+  --surface-subtle: var(--gray-150);
+  --surface-header-bg: var(--gray-800);
+  --surface-header-deep: var(--gray-900);
+  --surface-footer: var(--gray-900);
+  --surface-header-field: var(--gray-700);
+  --surface-header-shelf: var(--gray-700);
+  --border-hairline: var(--gray-200);
+  --border-default: var(--gray-300);
+  --border-strong: var(--gray-500);
+  --border-control: var(--gray-300);  /* 7.0 inputs stroke neutral-300 */
+  --border-focus: var(--blue-600);
+  --border-focus-on-dark: var(--blue-300);
+  --interactive-primary: var(--blue-600);
+  --interactive-primary-grad-end: #1D50B8;
+  --interactive-primary-hover: var(--blue-700);
+  --interactive-primary-active: var(--blue-800);
+  --interactive-selected-fill: var(--blue-100);
+  --interactive-selected-wash: var(--blue-50);
+  --interactive-destructive: var(--error-500);
+  --interactive-destructive-grad-end: #AF001F;
+  --interactive-destructive-hover: var(--error-600);
+  --interactive-destructive-active: var(--error-700);
+  --interactive-favorite: var(--error-500);
+  --success-subtle: var(--success-50);
+  --success-light: var(--success-100);
+  --success-accent: var(--success-600);
+  --success-dark: var(--success-700);  /* 7.0 alert ink is success-700 */
+  --warning-subtle: var(--warning-50);
+  --warning-light: var(--warning-100);
+  --warning-accent: var(--warning-600);
+  --warning-dark: var(--warning-800);
+  --error-subtle: var(--error-50);
+  --error-light: var(--error-100);
+  --error-accent: var(--error-600);
+  --error-dark: var(--error-800);
+}
+
+/* --- Vallejo 7.0 Button refresh, scoped to the shelf -----------------------
+   1.2's Button is a raised, gradient-filled system (bevel + ambient shadow,
+   MD at radius-lg/8px). 7.0's real .vds-button is flat: one background-color,
+   a near-invisible --shadow-xs, uniform radius-md/6px at every size but XL.
+   1.2's class names and sizes stay; only fill, border and shadow move.
+
+   --shadow-xs has no 1.2 token (7.0 dropped the bevel system entirely and
+   the two ladders share no shadow names), so its value is inlined here:
+   0px 1px 2px 0px #0000000d, 7.0's own literal.
+
+   .btn-secondary changes token, not just value: 1.2 draws it off
+   --text-primary / --border-default (near-black ink, gray/300 edge). 7.0's
+   secondary is blue-stroked, blue-labelled, matching .btn-quiet's family
+   rather than the neutral "key" card border. .btn-quiet is 7.0's
+   tertiary/link (transparent, blue label, no shadow) and only loses 1.2's
+   hover wash below.
+
+   7.0's .vds-button defines no distinct pressed state, only :hover/:disabled.
+   :active below repeats :hover's fill rather than inventing a third rung, so
+   pressing doesn't flash back to a bevel 7.0 never draws. */
+.cp-fab#chat-launcher,
+#chat-scrim,
+#chat-shelf {
+  --shadow-xs: 0px 1px 2px 0px #0000000d;
+}
+
+#chat-shelf .btn-md {
+  border-radius: var(--radius-md); /* 8px (radius-lg) to 6px, matching 7.0's uniform button radius */
+  padding: 0 var(--space-6);       /* 7.0's 24px inset; 1.2 drew 16 */
+}
+
+/* SM: 7.0's 16px inset (1.2 drew 12) and label-m-medium's -0.01em tracking.
+   Size stays 14/20, which SM already was. MD keeps 14px rather than 7.0's
+   body-m 16/24: the shelf sets only three type styles and 16 is not one. */
+#chat-shelf .btn-sm {
+  padding: 0 var(--space-4);
+  letter-spacing: -0.01em;
+}
+#chat-shelf .btn-md {
+  letter-spacing: -0.01em;
+}
+
+#chat-shelf .btn-primary,
+#chat-shelf .btn-primary:hover,
+#chat-shelf .btn-primary:active {
+  background-image: none;
+}
+#chat-shelf .btn-primary {
+  background-color: var(--interactive-primary);
+  box-shadow: var(--shadow-xs);
+}
+#chat-shelf .btn-primary:hover,
+#chat-shelf .btn-primary:active {
+  background-color: var(--interactive-primary-hover);
+  box-shadow: var(--shadow-xs);
+}
+
+#chat-shelf .btn-destructive,
+#chat-shelf .btn-destructive:hover,
+#chat-shelf .btn-destructive:active {
+  background-image: none;
+}
+#chat-shelf .btn-destructive {
+  background-color: var(--interactive-destructive);
+  box-shadow: var(--shadow-xs);
+}
+#chat-shelf .btn-destructive:hover,
+#chat-shelf .btn-destructive:active {
+  background-color: var(--interactive-destructive-hover);
+  box-shadow: var(--shadow-xs);
+}
+
+#chat-shelf .btn-secondary {
+  color: var(--interactive-primary);
+  background-color: var(--surface-raised);
+  border-color: var(--blue-500);
+  box-shadow: var(--shadow-xs);
+}
+#chat-shelf .btn-secondary:hover,
+#chat-shelf .btn-secondary:active {
+  color: var(--interactive-primary);  /* 7.0 moves only the fill on hover */
+  background-color: var(--interactive-selected-wash);
+  border-color: var(--blue-500);
+  box-shadow: var(--shadow-xs);
+}
+
+/* The variant rules above are ID-scoped, so they outrank vendor's own
+   `.btn[disabled]` (class + attribute) and a disabled primary rendered blue
+   with dimmed text instead of 7.0's flat inactive fill. Restated here at the
+   same ID-scoped specificity so disabled wins back over every variant. */
+#chat-shelf .btn[disabled],
+#chat-shelf .btn[aria-disabled="true"] {
+  background-color: var(--gray-100);
+  background-image: none;
+  border-color: transparent;
+  color: var(--gray-600);
+  box-shadow: none;
+}
+#chat-shelf .btn-secondary[disabled],
+#chat-shelf .btn-secondary[aria-disabled="true"] {
+  background-color: var(--gray-50);
+  border-color: var(--gray-300);
+}
+
+/* 7.0's tertiary keeps a transparent ground on hover and only deepens the
+   label; 1.2's quiet laid a blue-50 wash under it. */
+#chat-shelf .btn-quiet:hover,
+#chat-shelf .btn-quiet:active {
+  background-color: transparent;
+  color: var(--interactive-primary-hover);
+}
+
+/* --- Vallejo 7.0 Field and Alert, scoped to the shelf ----------------------
+   Field label: 7.0's label-m-medium is neutral-800 at 500 14/20 with -0.01em
+   tracking; 1.2 drew it on --text-primary (neutral-900) with no tracking.
+   Alert: 7.0 radius-lg (8, was 12), 14px block by 12px inline padding (1.2
+   had 12 by 16), an 18px icon (was 20), and success ink on success-700 (moved
+   in the semantic layer above). Its 16px title and description type is not
+   taken: the shelf's body size is 14/20 and the alerts here carry one line. */
+#chat-shelf .field-label {
+  color: var(--gray-800);
+  letter-spacing: -0.01em;
+}
+
+#chat-shelf .alert {
+  padding: calc(var(--space-3) + var(--space-0-5)) var(--space-3);
+  border-radius: var(--radius-lg);
+}
+#chat-shelf .alert-icon {
+  width: 18px;
+  height: 18px;
+}
 
 /* --- Scrim ----------------------------------------------------------------- */
 
@@ -37,10 +318,14 @@
    -------------------------------------------------------------------------- */
 
 .chat-shelf {
-  /* Anchored to the launcher it grows from, clearing it by a full gap. */
+  /* Parks above the launcher, which stays in its corner while open (its mark
+     crossfades to a minus, see .cp-fab[aria-expanded="true"] in copart.css). The
+     panel clears it by the launcher's own height plus a gap each side, so the
+     minus is pressable under the panel rather than hidden behind it. With
+     transform-origin: bottom right below it still grows from that corner. */
   top: auto;
   right: var(--space-4);
-  bottom: calc(60px + var(--space-4) * 2);
+  bottom: calc(56px + var(--space-4) * 2);
   left: auto;
 
   /* Fluid, not fixed. 400px was drawn for a laptop and stayed 400 on a 27in
@@ -48,29 +333,27 @@
      answers inside it wrapped every second line. It now takes a share of the
      viewport between two bounds.
      400 is the floor because that is what every measurement in this file was tuned
-     against and what the sheet takes over at below 600px, and 560 is the ceiling
+     against and what the sheet takes over at below 600px, and 520 is the ceiling
      because a chat column wider than that stops being a panel beside the page and
      starts being a second page: Vallejo's own reading measure runs out, and a
-     560px column at 14px is already about 90 characters.
+     520px column at 14px is already about 83 characters.
      30vw hits 432 at 1440, 480 at 1600, the 520 ceiling from about 1735 up, and the
      400 floor from 1333 down. It was 32vw with a 560 ceiling, which was a little
      wider than it needed to be at every size.
      vw rather than a container query: the panel is fixed to the viewport, so the
      viewport is what it is sharing. */
   width: clamp(400px, 30vw, 520px);
-  /* Tall enough to hold a real exchange without scrolling on the first turn.
-     780 rather than the 720 it was: the knowledge base answers are long, several
-     run past a screen on their own, and the extra 60px is another two or three
-     lines of one before the member has to scroll.
-     Fluid between bounds for the same reason the width is: 780 on a short laptop
-     was already being clamped by the max-height below, and on a tall display it
-     left half the screen empty. 640 is the floor because the escalation card and
-     the survey both need that much before they start scrolling on arrival.
+  /* Tall enough to hold a real exchange without scrolling on the first turn, but
+     not so tall it fills a big display: it is a panel beside the page, not a
+     second one. Fluid between bounds for the same reason the width is. 640 is the
+     floor because the escalation card and the survey both need that much before
+     they start scrolling on arrival, and 840 is the ceiling so a tall display
+     does not stretch it edge to edge; 80dvh sits between them.
      The max-height still clamps it on short viewports, so the ceiling is not a
-     promise: the launcher it sits above is 60px, plus a gap under it and a
+     promise: the launcher it sits above is 56px, plus a gap under it and a
      matching one at the top. */
-  height: clamp(640px, 82dvh, 880px);
-  max-height: calc(100dvh - 60px - var(--space-4) * 4);
+  height: clamp(640px, 80dvh, 840px);
+  max-height: calc(100dvh - 56px - var(--space-4) * 4);
 
   border-radius: var(--radius-2xl);
   /* The header and footer are square; the card clips them to its own corners. */
@@ -139,6 +422,14 @@
   gap: 0;
 }
 
+/* 7.0 draws the shelf title one rung lighter than body ink, at neutral-800,
+   where the confirm-modal title stays at neutral-900. The modal title inherits
+   that from --text-primary for free; the shelf title is pulled back a step
+   here. Size stays 18/28 either way, at the designer's call. */
+.chat-shelf .shelf-title {
+  color: var(--gray-800);
+}
+
 .chat-subtitle {
   margin-top: calc(var(--space-0-5) * -1);
   font-size: 12px;
@@ -173,6 +464,24 @@
   display: none;
 }
 
+/* The hairline under the header, painted at all times.
+   Vallejo hangs it off `.shelf-scrolled`, the boolean chat.js sets when the body
+   overflows, so the rule is a scroll signal: it appears to say there is content
+   under the header. That is right for a shelf whose header sits over a document,
+   and wrong for this one. The header is the shelf's identity, its name, its close
+   and, in agent mode, a person's name and a live dot; it is a fixed bar over a
+   transcript rather than an edge that content slides beneath, and on the empty
+   state, with nothing to overflow, it had no edge at all and floated on the
+   panel.
+   Equal specificity to Vallejo's own `.shelf-scrolled .shelf-header`, and this
+   file loads after it, so the cascade settles it without an !important. Both
+   rules paint the same hairline once the body does overflow, so nothing doubles.
+   The footer's hairline is deliberately left on the boolean: under the composer
+   there is nothing below the line to separate, so it stays a scroll signal. */
+.chat-shelf .shelf-header {
+  border-bottom: 1px solid var(--border-hairline);
+}
+
 /* Vallejo centres the header row, and with one line of title that is right: the
    32px avatar sits on the middle of the name it belongs to. Only the agent's
    header carries a second line, and there the centre of a 46px block is no
@@ -181,16 +490,135 @@
   align-items: flex-start;
 }
 
-/* The avatar's top edge sits on the cap height of the name, not on the line box.
-   A line box is taller than the letters in it: at 18/28 the half-leading is
-   3.1px and the ascender clears the cap of a "C" by another 4.4px, so a flush
-   top leaves the circle floating about 7.5px above the letterform it belongs to.
-   Rounded to 8px, which is the step on the scale rather than a number only this
-   rule knows. The half-pixel it gives up is not visible at this size; a value
-   off the scale is a thing every future edit has to work around.
-   Recheck it if the title's size or family changes. */
+/* The avatar spans the name and the line under it, rather than sitting on the
+   name's cap height at 32px. At 32 it covered three quarters of a 42px text
+   block and read small beside it; Vallejo's MD, 40px, is the scale step closest
+   to the block, and centring it on the block leaves a pixel above and below.
+   Centred, not top-aligned with an optical offset: the circle now belongs to
+   both lines, so neither line's cap height is the edge to hang it from. */
 .has-subtitle .chat-avatar {
-  margin-top: var(--space-2);
+  align-self: center;
+}
+
+/* The controls are not typography and do not follow the cap. They act on the
+   header as a whole, so they centre against the whole of it rather than lining
+   up with the first line of a two-line title. */
+.has-subtitle .chat-end,
+.has-subtitle .icon-btn-close {
+  align-self: center;
+}
+
+/* Held off the close button rather than tucked against it. The header's 8px gap
+   was being eaten by a -4px pull, leaving 4px between a labelled button and an
+   icon button: close enough to read as one control with a stray X on the end.
+   +4px against the gap makes it 12px, which separates "leave this conversation"
+   from "close the whole shelf". They do different things and should not look
+   like one pair. */
+.chat-end {
+  flex: none;
+  margin-right: var(--space-1);
+}
+
+/* --- End-chat confirmation -------------------------------------------------
+   Vallejo's Modal, scoped to the shelf instead of the viewport. The card, the
+   scrim colour, the entrance and the footer are all the system's; only the
+   containing block and the padding are local.
+   The shelf sets overflow: hidden, so the scrim clips to its rounded corners
+   without needing a radius of its own.
+   -------------------------------------------------------------------------- */
+
+.chat-confirm {
+  position: absolute;
+  /* Centred, now that the card no longer fills the width. .modal-scrim already
+     centres its child; this only makes the inset explicit at both ends. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  /* Above the sticky header and footer, which take --layer-sticky. */
+  z-index: var(--layer-modal);
+}
+
+.chat-confirm[hidden] {
+  display: none;
+}
+
+/* A fixed width, so it reads as a dialog rather than a panel-wide sheet. It
+   carried max-width: 100%, which cancelled .modal-sm's own 400px and let the card
+   grow with the shelf: once the panel became fluid the card followed it out to
+   520 and filled the width edge to edge.
+   320 rather than the system's 400, and this is the one place the shelf cannot
+   take a Vallejo size. The panel's floor is 400 and the scrim insets it by 16 each
+   side, so a 400px card has 368px to live in and fills it whatever the modal class
+   says. 320 leaves scrim down both sides at every panel width, which is what makes
+   it read as a card over the conversation rather than a step in it.
+   max-width keeps it honest if the panel is ever narrower than the card. */
+.chat-confirm-card {
+  width: 320px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Vallejo 7.0's Modal, built on 1.2's markup. 7.0 flattened the component:
+   one 24px padding round the whole card instead of 1.2's 20/24/4 header, 0/24
+   body and 20/24/24 footer, 10px from title to description, 16 from the text
+   to the footer, a footer gap of 8 rather than 12, and its SM buttons pulled to
+   36px. No drop shadow either: a 1px neutral-100 inset edge, with the scrim
+   doing the separating, and that scrim is neutral-950 at 50% where 1.2's was
+   the same ink at 45%. The description is neutral-600 (7.0's --text-inactive),
+   not the --text-secondary 1.2 set.
+   Type stays on the shelf's ladder: 18/28 for the title and 14/20 for the
+   body, against 7.0's heading-s 20/28. 14/20 is exactly 7.0's description
+   size; the title is the one step down, for the same reason as before: the card
+   is scoped inside the panel and takes the panel's styles. */
+.chat-confirm.modal-scrim {
+  background: color-mix(in srgb, var(--gray-950) 50%, transparent);
+}
+
+.chat-confirm-card.modal {
+  gap: var(--space-4);
+  padding: var(--space-6);
+  box-shadow: inset 0 0 0 1px var(--gray-100);
+}
+
+.chat-confirm-card .modal-header {
+  padding: 0;
+}
+
+.chat-confirm-card .modal-title {
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.chat-confirm-card .modal-body {
+  /* Vallejo's modal-body takes flex: 1 1 auto so a long body scrolls inside a
+     full-height dialog. This one is two lines in a card that is already smaller
+     than its container, so it sizes to its content instead of stretching. */
+  flex: 0 1 auto;
+  margin-top: calc(var(--space-2) + var(--space-0-5) - var(--space-4));
+  padding: 0;
+  color: var(--text-inactive);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Equal halves, which is a deliberate override of Vallejo's modal-footer: the
+   component right-aligns its buttons at their natural widths, and that makes the
+   pair's proportions a function of how long the labels happen to be. Every
+   button pair in this shelf splits its row instead, so the two choices are
+   weighted the same whatever they are called and relabelling one cannot resize
+   the other. Same rule as .chat-escalate-actions, and the same call 7.0 makes
+   itself in its mobile modal. */
+.chat-confirm-card .modal-footer {
+  justify-content: stretch;
+  gap: var(--space-2);
+  padding: 0;
+}
+
+.chat-confirm-card .modal-footer .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 36px;
 }
 
 /* The controls are not typography and do not follow the cap. They act on the
@@ -299,21 +727,21 @@
      at #063598: on the stronger blue-100 the dark end of the mark closed up. */
   background: var(--interactive-selected-wash);
   color: var(--interactive-primary);
-  /* Vallejo sizes .avatar-sm initials at 13px. Nothing in this shelf is 13px,
-     and the agent's initial is the one place that text shows. */
-  font-size: 12px;
+  /* Vallejo sizes .avatar-md initials at 15px. Nothing in this shelf is odd,
+     and the agent's initial is the one place that text shows, so it takes 14. */
+  font-size: 14px;
 }
 
 /* No fill: currentColor. CSS beats a presentation attribute, so painting the
    svg would flatten the mark's own gradient to one solid blue.
-   24px, not the 28 the looser cut of the mark needed. The tighter artwork spans
-   about 80% of its own box, so 28px drew 23px of mark inside a 32px circle and
-   left almost no ground around it. 24px draws 19px, which sits the mark in the
-   circle rather than against its walls. The launcher keeps its own size: it has
-   a 60px circle to fill and no name beside it to sit level with. */
+   30px in the 40px circle, the same three quarters the mark took when the
+   circle was 32 and it was 24. The artwork spans about 80% of its own box, so
+   that draws 24px of mark with 8px of ground each side, sitting in the circle
+   rather than against its walls. The launcher keeps its own size: it has a
+   56px circle to fill and no name beside it to sit level with. */
 .chat-avatar svg {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
 }
 
 /* A person, not a product, the initials avatar takes neutral identity ink
@@ -406,7 +834,7 @@
   /* Push a short conversation to the bottom of the body. The composer is where
      the member is looking, so new turns start next to it, not far above it. */
   margin: auto 0 0;
-  color: var(--text-tertiary);
+  color: var(--text-inactive);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
@@ -541,6 +969,19 @@
   border-radius: var(--radius-sm);
 }
 
+/* An overdue amount in a payment answer. The only place in the shelf where ink
+   carries meaning inside a sentence, and it is earned: the difference between due
+   and overdue is one word at the end of a clause, and the figure is what the
+   member is scanning for.
+   --error-accent, off the semantic ladder. The design draws it #c3251a, which is
+   a shade no token here holds and therefore a shade no other rule in the shelf
+   could be consistent with; the ladder's error ink is the place that hex maps to,
+   the same way the card's #626B78 line maps to gray-600. It is already bold, so
+   the colour is not doing the work alone. */
+.chat-amount-overdue {
+  color: var(--error-accent);
+}
+
 /* Answer bullets. Excludes .chat-links, which is a list of article links and
    carries no markers or indent. */
 .chat-bubble ul:not(.chat-links) {
@@ -569,7 +1010,7 @@
    thing in it. Line height stays on the 4px grid. */
 .chat-meta {
   padding: 0 var(--space-1);
-  color: var(--text-tertiary);
+  color: var(--text-inactive);
   font-size: 12px;
   line-height: 16px;
 }
@@ -731,14 +1172,17 @@
   gap: var(--space-2);
 }
 
-/* The selected reason. Vallejo's Chip has no chosen state, because a chip is
-   normally a thing you press rather than a thing you hold: this one is held, so
-   it takes the same wash and blue edge the interactive tokens use for selection
-   everywhere else. */
-.chat-rate-reasons-chips .chip.is-picked {
-  border-color: var(--interactive-primary);
-  background: var(--interactive-selected-wash);
-  color: var(--interactive-primary);
+/* The selected reason, on 7.0's Chip selected state: blue-100 ground, blue-800
+   ink, blue-300 stroke, deepening to blue-400 on hover. It used to take the wash
+   and a blue-600 edge because 1.2's chip had no chosen state; 7.0's does. */
+.chat-rate-reasons-chips .chip.is-picked,
+.chat-rate-reasons-chips .chip.is-picked:hover {
+  border-color: var(--blue-300);
+  background: var(--blue-100);
+  color: var(--blue-800);
+}
+.chat-rate-reasons-chips .chip.is-picked:hover {
+  border-color: var(--blue-400);
 }
 
 /* Revealed by "Other". A row rather than a stack: it is one short line and a
@@ -757,12 +1201,20 @@
   min-width: 0;
 }
 
-/* Same single blue stroke the composer and the survey's comment box use, rather
-   than Vallejo's concentric ring: this field has no neighbours either. */
+/* 7.0's Input at MD, which is the 32px one: 10px inset and Body Small 14/20.
+   1.2's .input-sm set 13/16, a size the shelf does not use anywhere. */
+.chat-rate-other .chat-rate-other-input.input-sm {
+  padding: 0 calc(var(--space-2) + var(--space-0-5));
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Focus is 7.0's: a 2px ring held 2px off the field, the stroke left as it was.
+   See the composer's focus rule for why this replaced the single blue stroke. */
 .chat-rate-other .chat-rate-other-input.input:focus-visible {
   outline: 2px solid var(--border-focus);
-  outline-offset: -1px;
-  border-color: var(--border-focus);
+  outline-offset: 2px;
+  border-color: var(--border-control);
 }
 
 .chat-rate-btn:focus-visible {
@@ -873,22 +1325,6 @@
    rather than a button with something parked beside it. */
 .chat-wrapup-actions .btn {
   width: 100%;
-}
-
-/* Equal halves, secondary on the left and primary on the right, which is the
-   order every pair in this shelf takes. Worn by both pairs the wrap-up puts in
-   this bar: Close / Start new chat always, and Submit / Start new chat once the
-   bar is docked. Stacking either one made the left-hand button read as a
-   footnote to the right rather than as the other of two choices. */
-.chat-wrapup-actions.is-pair {
-  flex-direction: row;
-}
-
-.chat-wrapup-actions.is-pair .btn {
-  flex: 1 1 0;
-  min-width: 0;
-  width: auto;
-  padding-inline: var(--space-2);
 }
 
 /* The panel is the only thing in the log now, so it holds the top rather than
@@ -1139,21 +1575,11 @@
    on the screen: a box that small asks for a few words, and the field is there
    for the things the two ratings cannot say. */
 
-/* One blue stroke on focus, not two. Vallejo's field focus is concentric, a 2px
-   ring held 2px off a blue border, which is drawn to separate one field from its
-   neighbours in a dense form. This is the only input on the screen, and the ring
-   and the border read as a double outline with a white gap between them.
-   The same fix the composer uses: a negative offset draws the ring just inside
-   the border edge, so the two meet as a single 3px stroke with no gap and no
-   layout shift. Still an outline rather than a border swap or a box-shadow, so
-   forced-colors and high-contrast modes keep a focus indicator.
-   Scoped to (0,4,0) to beat Vallejo's own hover rule, which sits at the same
-   specificity and would otherwise hold a gray border outside the blue while the
-   pointer rests on the field. */
+/* Focus is 7.0's; see the composer's focus rule. */
 .chat-survey .chat-survey-comments.textarea:focus-visible {
   outline: 2px solid var(--border-focus);
-  outline-offset: -1px;
-  border-color: var(--border-focus);
+  outline-offset: 2px;
+  border-color: var(--border-control);
 }
 
 
@@ -1181,12 +1607,71 @@
    centred pill for the same reason. */
 .chat-note {
   align-self: center;
-  /* Badge is a fixed 20px. A sentence needs the room a status word does not. */
+  /* Badge is a fixed height, 20 under 1.2 and 22 under Vallejo 7.0's real
+     `.vds-badge`. A sentence needs the room a status word does not, so this
+     stays auto and only the floor tracks the system's fixed size. */
   height: auto;
-  min-height: 20px;
+  min-height: 22px;
   padding-block: var(--space-0-5);
   margin: 0;
   text-align: center;
+}
+
+/* The two subtle notes (thanks, cancelled) follow the Chatbot Figma's Badge
+   component (361:1774) rather than Vallejo 1.2's default pill: a --radius-md
+   corner and Semibold, the Label/S/Semibold style the component is drawn in.
+   That corner and weight turn out to be exactly Vallejo 7.0's own Badge too
+   (`.vds-badge`, https://vallejo-7.vercel.app/demo/#/badge): 7.0 redrew Badge
+   as a rectangle, not 1.2's pill, at Semibold. Everything else the component
+   asks for the shelf already has from `.badge.badge-neutral`'s 7.0-ported
+   colours (gray-100/gray-800 carry 7.0's neutral-100/neutral-800 through the
+   colour-port block above) at 12/16 with the +0.18px tracking (7.0's own
+   token is 0.015em, the same number at 12px), so only the corner, the weight
+   and the height (see `.chat-note` above) are set here. Scoped to
+   `.chat-note.badge` so it reaches those two and not the launcher's unread
+   count, which is `.badge-count` and stays a circle by its own standing rule;
+   the join note is a Marker, not a badge, and is untouched. */
+.chat-note.badge {
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+
+/* The agent-joined note is the one live event in the transcript, and the Figma
+   draws it not as a badge but as Marker / Separator: a centred label flanked by
+   two hairline rules that fill the width. It is the thread telling the member
+   what happened between turns, so it carries no pill, no fill and no ink of its
+   own beyond the type, the opposite of the loud chip a badge would make. The
+   quiet notes (thanks, cancelled) keep Vallejo's Badge; this one drops it, which
+   is why the class is `chat-note-marker` and not another `.badge-` modifier: a
+   Marker is a different component, not a badge variant.
+   Colour: the Figma paints the label #626b78 and the rules #7c8593. The first is
+   gray-600 exactly, which the shelf reads through --text-inactive for the
+   lot line the design draws at that same hex; the second maps to its nearest rung,
+   gray-500, which the system already names --border-strong, the token a visible
+   rule takes. Type: the shelf's 14/20 Body Small, the size a member reads, at the
+   500 the Figma's Medium asks for, and no custom tracking: the -0.14px the Figma
+   carries is off this type system, which sets none, so it goes the way the old
+   0.13 did. Layout: the rules are ::before / ::after so the DOM stays one <li>,
+   each flex-filling its side of the centred label with --space-2 between, and the
+   note stretches to the log's width so they reach both edges of the text column. */
+.chat-note-marker {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  color: var(--text-inactive);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.chat-note-marker::before,
+.chat-note-marker::after {
+  content: "";
+  flex: 1 0 0;
+  height: 1px;
+  background-color: var(--border-strong);
 }
 
 /* --- Escalation panels -----------------------------------------------------
@@ -1260,8 +1745,8 @@
    enough to wrap them into two ragged centred lines. Equal halves fix that and
    are steadier than natural widths: the pair stays symmetrical whatever the
    labels say, instead of one button being visibly wider than the other.
-   Inline padding drops to space-2, since a button that is already sized by its
-   share of the row does not need 16px holding its label off the edges. */
+   Inline padding is 7.0's SM 16px, set by the .btn-sm rule; it was cut to 8
+   here while the pair still fit on that, and 7.0 draws every SM at 16. */
 .chat-escalate-actions {
   display: flex;
   align-self: stretch;
@@ -1271,7 +1756,6 @@
 .chat-escalate-actions .btn {
   flex: 1 1 0;
   min-width: 0;
-  padding-inline: var(--space-2);
 }
 
 /* Waiting keeps the same box. The single remaining button holds the half-row
@@ -1361,7 +1845,7 @@
 .chat-typing-label {
   /* A little air before the dots, which are tight against each other. */
   margin-right: var(--space-1);
-  color: var(--text-tertiary);
+  color: var(--text-inactive);
   font-size: 14px;
   line-height: 20px;
 }
@@ -1486,6 +1970,22 @@
   background: var(--gray-400);
 }
 
+/* One lot, not the strip. A number the member typed gets a single card back, so
+   it fills the bubble width rather than sitting at the strip's fixed 240 with a
+   half card of empty scroller beside it. The bleed and the scrollbar go with the
+   strip they belong to: there is nothing here to scroll to and nothing to run
+   under the panel edge. */
+.chat-lots--single .chat-lots-group {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+/* The lone card keeps the strip card's own 240px box, so a member meets the same
+   card shape whether they asked in words or typed a number. It just no longer has
+   a strip to sit in, which the group rule above handles; the card itself inherits
+   .chat-lot's width and flex unchanged. */
+
 /* The card. Bordered and rounded, which the vertical rows deliberately were not:
    in a column, three bordered boxes read as three targets and a hairline divider
    said "list" instead. Side by side there is no divider to say it, and the border
@@ -1498,7 +1998,8 @@
 .chat-lot {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  /* 12, not 8: three parts with more air between them than inside any of them. */
+  gap: var(--space-3);
   /* 240px shows one and a half cards at the panel's 400px floor and in the 375px
      sheet alike, which is the reference's proportion and the whole point: the half
      card is what says there are more. On a wide display the panel grows to 560 and
@@ -1512,7 +2013,10 @@
   width: 240px;
   padding: var(--space-3);
   border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-lg);
+  /* radius/xl, not lg. The design draws the card at 12 and its photo at 4, and a
+     12px outer against an 8px outer is the difference between a card the photo
+     sits inside and a card the photo is pinned to. */
+  border-radius: var(--radius-xl);
   background: var(--surface-raised);
   scroll-snap-align: start;
 }
@@ -1523,35 +2027,25 @@
 .chat-lot-head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
+  /* 6, the half step the design uses between a title and the line under it. Two
+     lines that belong together, closer than the 12 separating the card's parts. */
+  gap: var(--space-1-5);
   min-width: 0;
 }
 
-/* Standing in for a vehicle photo, which this prototype does not have. A wash
-   and the system's own car glyph: obviously a placeholder, rather than a
-   stretched stock image pretending to be this lot.
-   Full width of the card and 4:3, where it was an 88px column beside the text. At
-   220px there was no room for both: the model name wrapped to three lines next to
-   a thumbnail too small to tell one silver crossover from another. */
+/* The vehicle's photo, full width of the card. At 240px there is no room for a
+   photo beside the text. 3:2: the design's box is 216x145, and 145 is odd, so at
+   the card's 216px content width 3:2 gives 144, a pixel off the drawing and on
+   the scale. The images are cropped to 3:2 already; `object-fit` covers any that
+   are not. The canvas ground shows while one loads. */
 .chat-lot-photo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 100%;
-  /* 5:3, as drawn. Wider than the 4:3 of the thumbnail this replaces, and worth
-     matching: a 4:3 box at the full width of a 220px card is 153px tall, which
-     took more of the card than the three lines naming the lot and the band
-     answering about it put together. */
-  aspect-ratio: 5 / 3;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
   border-radius: var(--radius-sm);
   background: var(--surface-canvas);
-  color: var(--text-display-muted);
-}
-
-.chat-lot-photo svg {
-  width: 32px;
-  height: 32px;
-  fill: none;
 }
 
 /* Mono, which is Vallejo's --font-mono and already the shelf's face for a value
@@ -1569,91 +2063,67 @@
    The darkest of the three, because it is the thing the member is choosing by. It
    spent a moment at gray/800, a shade back from the lines it labels, which had
    the row the wrong way up. */
-.chat-lot-number {
+/* The card's title. Semibold on primary ink at the shelf's 14/20, which is Body
+   Small at 600: the same size as the line under it, separated by weight and ink
+   rather than by a step up. A title set a size above the answer it introduces
+   would outrank the status band, and the band is what the card is read for.
+   It was regular on secondary while it was the second line of three. */
+.chat-lot-vehicle {
   color: var(--text-primary);
-  font-family: var(--font-mono);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 20px;
-  letter-spacing: 0;
 }
 
-/* Body Small Regular, a shade back from the number. These describe the lot; the
-   number identifies it, and now weight, shade and face all say so rather than
-   leaving it to the face alone. The reference drew all three lines at Medium,
-   which made the row three equal voices.
-   --text-secondary, which is the ladder's name for exactly this job. These two
-   rules held the gray/800 primitive for a while, on the argument that the ladder
-   had no name for the shade wanted: --text-primary is gray/900, --text-secondary
-   is gray/700, and gray/700 read as disabled rather than secondary. That was a
-   judgement made about a row with an 88px thumbnail beside it. On a card with a
-   tinted band under it there is plenty separating these lines from the answer, and
-   a primitive reached for past the ladder is a shade no other rule in the shelf
-   can be consistent with.
-   400 is set rather than inherited, so a weight landing on the card later cannot
-   quietly change what these two lines say. */
-.chat-lot-vehicle,
-.chat-lot-where {
-  color: var(--text-secondary);
+/* "Lot 84330933 · TX-Dallas". Everything that identifies the lot without
+   describing the vehicle, on one line in the quietest ink the ladder has for
+   readable text.
+   --text-inactive, not the --text-secondary the three lines used to share. The
+   design puts this line two steps below the title and secondary is one. It was
+   --text-tertiary until 7.0 moved tertiary to gray-500, which fails AA on white
+   at 3.73:1; inactive is gray-600, 5.39:1, and the shade the design drew. Off the ladder,
+   not off a primitive: a hex reached for past the semantic names is a shade no
+   other rule in the shelf can be consistent with. */
+.chat-lot-meta {
+  color: var(--text-inactive);
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
 }
 
-/* The yard, with its pin. A flex row so the mark sits on the name's line, and the
-   4px between them is a word space: they are one phrase, and a wider gap would
-   read as a glyph parked next to some text. */
-.chat-lot-where {
+/* The band and whatever follows it, pushed to the floor of the card as one block.
+   `margin-top: auto` lives here rather than on the band, and that is required
+   rather than tidy: a band keeping it inside this column would push itself up off
+   the button under it.
+   What it floors is the block, so a paid card's band lines up with a due card's
+   button, not with its band. That is the right reading of the rule the cards are
+   built on: the bottom-most element is the edge a card ends on, and lining up on
+   it is what makes five cards of different text heights read as one row. The gap
+   is the design's 8 between a band and its button. */
+.chat-lot-foot {
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin-top: auto;
 }
 
-/* 16px, which is the box the artwork was drawn in, so it renders at 1:1 and the
-   1.3 stroke is the 1.3 that was drawn. Never shrinks, so a long yard name eats
-   into the name and not into the mark.
-   No stroke or stroke-width here, unlike .chat-lots-more svg, which sets both.
-   That glyph was drawn to Vallejo's grid and takes its paint from CSS; this one is
-   supplied artwork carrying stroke="currentColor" and stroke-width="1.3" as
-   presentation attributes on the paths, and a presentation attribute beats what a
-   <use> inherits. Setting either here would either say nothing or overwrite the
-   weight the pin was drawn at. currentColor resolves to --text-secondary, this
-   line's own ink: the pin is part of the line, not a second signal on it, and a
-   shade of its own would have made the yard compete with the status band. */
-.chat-lot-where svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-}
-
-/* The status, which is the answer and now also the card's one target.
-   The one tint on the card, and it earns it three times over. It holds the answer
-   apart from the three lines above that only describe the lot. It puts the answer
-   in the same place on every card, so five can be read down the strip without
-   hunting. And it is the thing a member presses, which is why it is
-   --interactive-selected-wash rather than the canvas gray it used to be: in this
-   shelf blue means "you can act on this", and gray said "here is a fact".
-   A link, so the type has to be reclaimed. The shelf's rule paints every anchor in
-   the log blue and semibold, which would have turned the label and its qualifier
-   into two lines of link text; only the glyph should read as blue here. Hence the
-   colour and weight below rather than leaving them to the cascade.
-   Pushed down with margin-top: auto, so the band sits at the same height on every
-   card however the model name above it wraps. It is the last thing in the card now
-   that the View button has gone, so nothing has to reserve space beneath it. */
 .chat-lot-status {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   text-decoration: none;
-  /* Pushed down to meet the button under it, so the band sits at the same height
-     on every card however the model name above it wraps. It is the one thing
-     keeping the answer in the same place across the strip, and it can do that
-     alone now: with one button on every card there is no card whose button row is
-     empty and no space to reserve. */
-  margin-top: auto;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  /* 12 all round and radius/md, per the design. It was 8/12 on radius/sm, which
+     read as a strip of tint rather than a panel inside the card. */
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  /* No floor. The design draws the band at a fixed 64 and holds the second line
+     open with a zero-width space, which is right when every status has a date
+     under it and wrong here: several of the portal's labels carry no qualifier at
+     all, and "Mail ordered" or "Take action" on its own sat at the top of 64px
+     with half a band of empty wash beneath it. The band hugs its content instead,
+     one line or two, and the foot block above keeps it on the floor of the card
+     either way. */
   background: var(--interactive-selected-wash);
   color: var(--text-primary);
   font-size: 14px;
@@ -1668,6 +2138,20 @@
   background: var(--blue-100);
 }
 
+/* The one card in the shelf with two targets, on the payment axis and only where
+   something is owed. Full width because the design draws it that way and because
+   a 240px card has no second column to put it in. It takes the variant's own
+   colours: `.btn` is excluded from the log's blanket anchor rule, which would
+   otherwise paint a blue semibold label inside the primary's blue ground. */
+.chat-lot-pay {
+  width: 100%;
+}
+
+/* No shadow-flattening rule needed here anymore: the 7.0 refresh already
+   dropped .btn-primary's --elevation-primary-rest ambient in favour of
+   --shadow-xs (0 1px 2px 0 5%), which is the same single-contact shadow
+   the design draws on this button. Removed rather than left redundant. */
+
 .chat-lot-status:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
@@ -1681,16 +2165,15 @@
   gap: var(--space-2);
 }
 
-/* 16px, the size the same glyph takes on the "View more lots" line, and the one
-   thing in the band painted as a link. */
+/* 16px, at the far edge of the band, and the one thing in it painted as a link.
+   A solid chevron, the designer's supplied mark, so it is filled with the link
+   colour rather than stroked the way the system's own chevrons are. */
 .chat-lot-line svg {
   flex: none;
   width: 16px;
   height: 16px;
   color: var(--text-link);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
+  fill: currentColor;
 }
 
 /* Never broken mid-phrase: "Delivery carrier" over "assigned" reads as two
@@ -1698,7 +2181,10 @@
    costs nothing. */
 .chat-lot-state {
   color: var(--text-primary);
-  font-weight: 600;
+  /* 500, not 600. The card has a semibold title now, and two semibolds on one
+     card leaves nothing leading. Medium still parts the label from the qualifier
+     under it, which is regular. */
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -1728,36 +2214,15 @@
   line-height: 20px;
 }
 
-/* The external-link glyph, at the end of the link and inside it, so it is the
-   link's colour and the link's target rather than a mark parked beside them.
-   16px on a 20px line, dropped 2px to sit on the text rather than on its
-   ascenders: a 24px glyph box next to 14px text reads as a second control, and
-   the half-step is the one .chat-avatar already takes against a title. */
-.chat-lots-more svg {
-  /* Vallejo resets every svg to display: block, to keep baseline gaps out of the
-     icon buttons. Inside a run of text that is a glyph on a line of its own, which
-     is where this one landed: the words on one line and the mark alone under them.
-     Back to inline-block, which is also what makes vertical-align below mean
-     anything. */
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-left: var(--space-1);
-  vertical-align: calc(-1 * var(--space-0-5));
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-}
-
 
 /* The AI notice, under the composer rather than beside the name. It qualifies
    every answer in the panel, not the title, which is where Gemini and ChatGPT
-   put theirs and what the member is looking at when they type. 12/16 tertiary,
+   put theirs and what the member is looking at when they type. 12/16 inactive,
    the shelf's smallest style, because it is a standing caveat and not a thing
    to read on every turn. Centred on the composer it belongs to. */
 .chat-disclaimer {
   margin: 0;
-  color: var(--text-tertiary);
+  color: var(--text-inactive);
   font-size: 12px;
   line-height: 16px;
   text-align: center;
@@ -1820,19 +2285,30 @@
   display: none;
 }
 
-/* Flat, not raised, everywhere in the shelf. Vallejo gives Chip a key edge at
-   rest and lifts it on hover, which suits a chip sitting on a page as a control.
-   Every chip here is inside the transcript, among unenclosed text or on a card,
-   where a row of raised pills reads as heavier than the answer above it.
-   Scoped to the shelf rather than to the suggestion row: it was written for the
-   suggestions and the reason chips then arrived with the lift still on, so the
-   rule now covers the surface instead of one use of it. Flattening all three
-   states keeps them quiet: hover still advances the border, which is the
-   affordance that matters, and :focus-visible is untouched. */
+/* Vallejo 7.0's Chip at SM, everywhere in the shelf. 1.2's chip was 400 weight,
+   12px inset, a bevelled key edge that lifted on hover, and a hover that only
+   darkened the border; the shelf had flattened that lift to nothing. 7.0 draws
+   it differently on every count: 500 weight with label-m's -0.01em tracking,
+   14px inset (7.0's spacing x 3.5, composed here from two tokens since 1.2's
+   scale has no 14 step), a resting --shadow-xs that does not change, and a
+   hover that moves the ground to neutral-50 and the ink to neutral-900 with
+   the stroke left where it was. --shadow-xs is close enough to nothing that
+   the old objection to a row of raised pills does not apply to it.
+   Size stays 14/20, the shelf's body size; 32px height is unchanged. */
+.chat-shelf .chip {
+  padding: 0 calc(var(--space-3) + var(--space-0-5));
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
 .chat-shelf .chip,
 .chat-shelf .chip:hover,
 .chat-shelf .chip:active {
-  box-shadow: none;
+  box-shadow: var(--shadow-xs);
+}
+.chat-shelf .chip:hover {
+  border-color: var(--border-default);
+  background-color: var(--gray-50);
+  color: var(--gray-900);
 }
 
 .chat-suggestions .chip {
@@ -1849,46 +2325,120 @@
   min-height: 40px;
   max-height: 120px;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);  /* 7.0's field radius; was 12px */
   resize: none;
   overflow-y: auto;
 }
 
-/* Vallejo's field focus is concentric, a 2px ring held 2px off a blue border,
-   which reads as two lines. That spacing is there to separate one field from
-   its neighbours in a dense form; the composer is a single standing field with
-   no neighbours, so it collapses to one line.
-   A negative offset draws the ring just inside the border edge instead of
-   outside it, so border and ring meet as a single 3px stroke, no gap, and no
-   layout shift. Kept as an outline rather than a border swap or box-shadow so
-   forced-colors and high-contrast modes still render a focus indicator.
+/* The field and its in-field attach control. The wrapper takes the row space the
+   textarea used to take (flex: 1), and the textarea fills it at width:100%, so the
+   send button keeps its place. Position is relative so the clip can be pinned to the
+   wrapper's trailing edge. */
+.chat-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
 
-   Scoped through .chat-composer to reach (0,4,0): Vallejo's hover rule is
-   `.textarea:hover:not(:disabled):not([aria-invalid])`, also (0,4,0), and at
-   equal specificity it would otherwise hold the border at --gray-600, leaving
-   a 1px gray edge outside the blue whenever the pointer rests on the field. */
+/* The paperclip, overlaid inside the field's bottom-right. A 32px hit target aligned
+   to the field's own 40px floor: pinned to the bottom so it holds the last line as
+   the field grows, not the middle of a field that has scrolled. Quiet ink at rest,
+   primary on hover and focus, matching how the shelf's other quiet controls light.
+   Inert in behaviour (chat.js swallows the click); a real anchor for focus and a
+   pointer cursor so it still reads as pressable. */
+.chat-attach {
+  position: absolute;
+  right: var(--space-1);
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+/* An author `display` beats the UA stylesheet's `[hidden] { display: none }`, so the
+   flex above would keep the clip on screen in Cogent's own mode with `hidden` set and
+   ignored. Restore the hidden contract explicitly: this is the one control the whole
+   agent-mode toggle turns on, and it must be gone, and out of the tab order, until a
+   person is on the other end. */
+.chat-attach[hidden] {
+  display: none;
+}
+
+.chat-attach:hover,
+.chat-attach:focus-visible {
+  color: var(--text-link);
+}
+
+.chat-attach-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Only hold the field's trailing padding open when the clip is actually shown, so
+   Cogent's own mode keeps the full field width. The clip is 32px sitting 4px off the
+   edge, so the text needs to clear 40px; the field's own 12px inline padding is part
+   of that, leaving a 28px reservation. */
+.chat-input-wrap:has(.chat-attach:not([hidden])) .chat-input.textarea {
+  padding-right: 40px;
+}
+
+/* Vallejo 7.0's field focus: a 2px ring held 2px outside the field, with the
+   field's own neutral-300 stroke left where it is. 1.2 also turned the border
+   blue, which made ring and border two blue lines with white between them, and
+   the shelf had collapsed that into one 3px stroke with a negative offset. 7.0
+   no longer recolours the border, so the double line is gone at the source and
+   the system's ring stands as drawn, here and on the survey comment and the
+   "Other" field. Outline rather than box-shadow, so forced-colors keeps it.
+
+   7.0 also draws no hover on a field. 1.2's hover darkens the border to
+   gray-600, so the rule below holds it at --border-control, scoped to (0,4,0)
+   to meet Vallejo's `.textarea:hover:not(:disabled):not([aria-invalid])`. */
 .chat-composer .chat-input.textarea:focus-visible {
   outline: 2px solid var(--border-focus);
-  outline-offset: -1px;
-  border-color: var(--border-focus);
+  outline-offset: 2px;
+  border-color: var(--border-control);
+}
+#chat-shelf .textarea:hover:not(:disabled):not([aria-invalid="true"]),
+#chat-shelf .input:hover:not(:disabled):not([aria-invalid="true"]) {
+  border-color: var(--border-control);
 }
 
 /* Square with the Button radius, not a circle. It is Vallejo's Button at MD with
    an icon instead of a label, so it keeps the shape the component has: a circle
    made it a different kind of control sitting next to the field, and it was the
    only round-cornered thing in a panel where every other action is a rounded
-   rectangle. 40px square matches MD's height, so it sits level with the input. */
-.chat-send.btn {
+   rectangle. 40px square matches MD's height, so it sits level with the input.
+   Radius is MD's own, --radius-md/6px since the 7.0 refresh, not the --radius-lg
+   this rule used to hardcode: written explicitly rather than left to fall out of
+   the #chat-shelf .btn-md rule winning on specificity.
+   Scoped under #chat-shelf for the same reason: the 7.0 pass gave .btn-md a 24px
+   inset at ID specificity, which beat a class-only padding: 0, squeezed the 24px
+   icon to nothing inside the 40px square and pushed the button out to 50px. */
+#chat-shelf .chat-send.btn {
   flex: none;
   width: 40px;
   height: 40px;
   padding: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
+}
+
+/* Vendor's `.btn:has(> .btn-icon:first-child/:last-child)` trims icon-side padding
+   to 12px, and :has() takes its argument's specificity, so it outranks the class-only
+   `padding: 0` above and the icon sat squeezed into a 16px box instead of centred
+   in the full 40px square. Restated at matching specificity so the square wins. */
+#chat-shelf .chat-send.btn:has(> .btn-icon) {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .chat-send .btn-icon {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
 
 /* --- Form: full-height sheet below the panel breakpoint --------------------

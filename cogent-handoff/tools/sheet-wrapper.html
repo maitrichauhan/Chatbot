@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>sheet capture</title>
+<!-- Headless Chrome clamps --window-size to about 500px wide, so a 390px phone
+     viewport cannot be had from the command line. An iframe gets its own viewport
+     and its own media queries, so the sheet lays out at exactly 390x844 inside a
+     window that is wider. The harness inside posts its measurements out, because
+     --dump-dom only prints the top document. -->
+<style>html,body{margin:0;background:#fff}iframe{position:fixed;top:0;left:0;border:0}</style>
+<iframe id="f" width="390" height="844"></iframe>
+<script>
+  var scene = new URLSearchParams(location.search).get('scene') || 'sheetSurvey';
+  document.getElementById('f').src = 'index.html?scene=' + scene + '&framed=1';
+  addEventListener('message', function (e) {
+    if (!e.data || e.data.kind !== 'measure') return;
+    var pre = document.createElement('pre');
+    pre.id = e.data.error ? 'measure-error' : 'measure';
+    pre.style.cssText = 'display:none'  /* not left:-9999px: the payload is one 200KB line and a <pre> does not wrap, so the box ran from -9999px clear across the viewport and printed itself over the capture. The isolated scenes hid it by accident, the two that keep the page did not. */
+    pre.textContent = e.data.payload;
+    document.body.appendChild(pre);
+  });
+</script>

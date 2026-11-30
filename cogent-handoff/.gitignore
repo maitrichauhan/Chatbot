@@ -1,0 +1,6 @@
+.vercel
+.env*
+
+# Pillow venv for the generator. Local to each machine, and its bin/python3
+# symlink breaks the chatbot deploy.
+.venv

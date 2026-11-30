@@ -39,6 +39,7 @@
   const form        = document.getElementById('chat-form');
   const input       = document.getElementById('chat-input');
   const sendBtn     = document.getElementById('chat-send');
+  const attachBtn   = document.getElementById('chat-attach');
   const daystamp    = document.getElementById('chat-daystamp');
   const shelfTitle  = document.getElementById('chat-shelf-title');
   const subtitle    = document.getElementById('chat-subtitle');
@@ -75,6 +76,78 @@
      'agent' means a person is on the line. Escalation only ever moves bot -> queued -> agent,
      and ending the chat returns to bot. */
   let mode = 'bot';
+
+  /* --- A message that arrives while the panel is closed ---------------------
+     Closing the panel does not end a chat with a person: the transcript and the
+     agent both survive it, so a member can walk away mid-conversation and the
+     agent can still say something. Nothing carried that back to them until now.
+
+     Three signals, and deliberately no fourth. A count on the launcher, because
+     that is the only part of the shelf still on screen. A `(n)` on the tab title,
+     which is how you reach someone who has switched tabs and is the honest
+     alternative to the thing everyone reaches for instead. And a live region, for
+     whom the first two are invisible.
+
+     **No sound.** The member is on a help centre, not in a messaging app they
+     live in, and an unannounced noise from a web page is the behaviour people
+     complain about most. It would also play reliably rather than rarely: the
+     browser's autoplay gate is a user gesture and they have already made several
+     by chatting, so the usual accident of it being blocked would not save us.
+     There is no `prefers-reduced-sound` to read either, so there is no way to
+     honour someone who does not want it, which leaves off as the only default
+     that cannot be wrong. If it is ever wanted it belongs behind a member setting
+     that starts off and only fires while `document.hidden`, never at somebody
+     sitting looking at the page. */
+  let unread = 0;
+  let awayTimer = 0;
+  const pageTitle = document.title;
+  const awayStatus = document.getElementById('chat-away-status');
+  const unreadBadge = document.getElementById('chat-unread');
+  const launchLabel = launcher.getAttribute('aria-label');
+
+  function showUnread() {
+    if (unreadBadge) {
+      unreadBadge.textContent = String(unread);
+      unreadBadge.hidden = false;
+    }
+    /* The count goes in the button's name as well as on its face. The badge is
+       aria-hidden, so without this the only control on screen would announce
+       itself as "Open Cogent" with nothing to say that anything had happened. */
+    launcher.setAttribute('aria-label', launchLabel + ', ' + unread + ' new ' +
+      (unread === 1 ? 'message' : 'messages'));
+    /* Prefixed, not replaced: the tab still has to say which page it is. */
+    document.title = '(' + unread + ') ' + pageTitle;
+    if (awayStatus) {
+      awayStatus.textContent = KB.ESCALATION.agent.name + ' sent a message. ' +
+        'Open Cogent to read it.';
+    }
+  }
+
+  function clearUnread() {
+    unread = 0;
+    window.clearTimeout(awayTimer);
+    if (unreadBadge) {
+      unreadBadge.hidden = true;
+      unreadBadge.textContent = '';
+    }
+    launcher.setAttribute('aria-label', launchLabel);
+    /* The attract dot is a different state and clears on its own terms. */
+    launcher.removeAttribute('data-unread');
+    document.title = pageTitle;
+    if (awayStatus) awayStatus.textContent = '';
+  }
+
+  /* Scheduled on close, cancelled on open. The delay is short so the state can
+     actually be seen in a demo; a real one would be the agent's own typing. */
+  function scheduleAwayMessage() {
+    window.clearTimeout(awayTimer);
+    awayTimer = window.setTimeout(function () {
+      if (isOpen || mode !== 'agent') return;
+      addMessage('agent', KB.ESCALATION.awayReply);
+      unread += 1;
+      showUnread();
+    }, 6000);
+  }
   let missStreak = 0;
   let replyIndex = 0;
 
@@ -257,8 +330,20 @@
              wrong, and the thank-you waits until the member has answered that.
              Saying it the moment the thumb goes down closes a question that is
              still open on screen. */
-          if (spec[0] === 'down') showReasons(li);
-          else showThanks();
+          if (spec[0] === 'down') {
+            /* And the suggestion row goes, for good on this answer. The reasons
+               card already hides it while it is open, by a CSS rule off the
+               card's presence, but the row came straight back when the card
+               closed: a member who has just said the answer was wrong was handed
+               three more things to ask, under a "Thanks for the feedback".
+               Cleared on the thumb rather than in `submitReason`, so it covers
+               the member who closes the card without picking a reason. The thumb
+               is the feedback; the reason is only the detail.
+               Not restored if the vote is taken back, and it does not need to be:
+               the next answer sets its own chips, and an empty row is not wrong. */
+            setSuggestions(null);
+            showReasons(li);
+          } else showThanks();
         }
       });
       wrap.appendChild(btn);
@@ -418,16 +503,16 @@
   /* Both waits are labelled, and the label is the difference. Cogent narrates
      the work, because a machine pause is a lookup the member cannot see and the
      phase says which one. A person has only one thing to report, so Maya's line
-     is "Typing" and stays "Typing": she is composing a sentence, not fetching an
-     account, and a human turn that claimed to be "Checking records" would be the
-     bot wearing her name.
+     is "Maya is typing" and stays there: she is composing a sentence, not
+     fetching an account, and a human turn that claimed to be "Checking records"
+     would be the bot wearing her name. Naming her in the line itself means a
+     member reading the transcript rather than the header still knows who it is.
      The dots run under both. They are the only evidence someone is still there,
      which matters more for the person, whose delay is unpredictable, than for
      Cogent, whose reply is quick and certain.
-     The visible label is aria-hidden and a screen-reader line carries the name
-     beside it. role="status" reads the whole row, so without that the agent's
-     turn would announce "Typing" with no indication of who, and with both
-     exposed it would announce the word twice. */
+     One visible label carries the whole line for the agent, exposed rather than
+     aria-hidden: it already names her, so role="status" reads "Maya is typing"
+     once and the separate screen-reader line the row used to carry is gone. */
   function showTyping(role) {
     /* Clear any row still standing. A member can send again before the last
        reply lands, and respond() cancels the pending turn but used to leave its
@@ -443,9 +528,8 @@
     li.innerHTML =
       '<div class="chat-bubble">' +
       (isAgent
-        ? '<span class="sr-only">' + KB.ESCALATION.agent.name + ' is typing</span>' +
-          '<span class="chat-typing-label" aria-hidden="true">' +
-            KB.ESCALATION.typingLabel + '</span>'
+        ? '<span class="chat-typing-label">' +
+            KB.ESCALATION.typing(KB.ESCALATION.agent.name) + '</span>'
         : '<span class="chat-typing-label">' + KB.THINKING[0] + '</span>') +
       '<span class="chat-typing-dot"></span>' +
       '<span class="chat-typing-dot"></span>' +
@@ -639,10 +723,16 @@
        request the member is waiting on. Only the cancel button does that. */
     if (mode !== 'queued') clearEscalate();
 
-    /* Same reasoning for the lot picker, and no exception needed: anything the
-       member types once it is up settles the question it was asking, whether
-       that is the number itself or a change of subject. */
-    clearLots();
+    /* The lot strip is deliberately *not* cleared here, where the escalation
+       offer is. The offer is a question, so typing past it answers it and it
+       goes. The strip stopped being a question when the cards started carrying
+       the status instead of waiting to be pressed for it, and an answer stays
+       in the transcript the way every other answer does: a member who asked
+       about their title, then about payment, can scroll back to the first strip
+       and it is still there, statuses and all. Clearing it was the last thing
+       left over from when it was a picker.
+       That means several strips can be on screen at once, which is why the
+       block carries no id (see `renderLotPicker`). */
 
     /* An action chip performs its action instead of posting as a turn, "End
        chat" is not something the member said. */
@@ -709,14 +799,9 @@
        would otherwise land in the generic miss. */
     const lot = message.match(KB.LOT_NUMBER.pattern);
     if (lot) {
-      missStreak = 0;
-      const number = lot[1].replace(/[\s-]/g, '');
       const want = pendingLookup;
       pendingLookup = null;
-      respond('bot', thinkingDelay(message), function (role) {
-        addMessage(role, KB.LOT_NUMBER.reply(number, want));
-        setSuggestions(KB.LOT_NUMBER.chipsFor(want));
-      });
+      answerLotNumber(lot[1].replace(/[\s-]/g, ''), want, message);
       return;
     }
 
@@ -733,8 +818,24 @@
 
     if (intent) {
       missStreak = 0;
-      /* Off the intent, not off its id. Three intents cannot answer without a lot
-         number now and they want the number read three different ways, so which
+
+      /* A lot number named in the same breath as the question, "what is the title
+         status of lot#1234565", answers that one lot rather than putting up the
+         whole strip of recent ones: the member has already said which lot they
+         mean. Gated on `cards`, so only the two intents that draw lots read a
+         number out of the question. Bid eligibility wants a number too but carries
+         no status card, and every other intent has no business reading stray
+         digits as a lot. */
+      if (intent.cards) {
+        const named = KB.LOT_NUMBER.find(message);
+        if (named) {
+          answerLotNumber(named, intent.lookup, message);
+          return;
+        }
+      }
+
+      /* Off the intent, not off its id. Four intents cannot answer without a lot
+         number now and they want the number read four different ways, so which
          one it is belongs in the data beside the phrases that trigger it rather
          than in a ternary chain here. */
       pendingLookup = intent.lookup || null;
@@ -742,11 +843,17 @@
       respond('bot', thinkingDelay(message), function (role) {
         const turn = addMessage(role, intent.body, intent.links);
         setSuggestions(intent.chips);
-        /* `cards`, not `pendingLookup`. The two status intents put the strip up;
+        /* `cards`, not `pendingLookup`. The three status intents put the strip up;
            bid eligibility wants a lot number and no strip, since the five cards
            are lots already won and the one it is being asked about is not among
-           them. */
-        if (intent.cards) renderLotPicker(pendingLookup, turn);
+           them.
+           `order()` before the slice, not after: payment runs highest owed first,
+           and sorting a list that has already been cut to five would be ordering
+           the wrong five the moment `LOTS` grows. */
+        if (intent.cards) {
+          const shown = KB.LOT_PICKER.order(KB.LOTS, pendingLookup).slice(0, LOT_LIMIT);
+          renderLotPicker(shown, pendingLookup, turn, false);
+        }
       });
       return;
     }
@@ -826,38 +933,46 @@
 
     /* An explanation only when there is something to explain, which is the
        repeat-miss path. Asking for a person needs no reply saying an agent can
-       help: the offer itself says that, and a sentence restating it just pushes
-       the decision down the screen. */
+       help: the connecting card says that. */
     if (body) addMessage('bot', body);
 
-    setSuggestions(null);
-    renderOffer();
+    connectAgent();
   }
 
-  /* The decision, rendered in the transcript rather than as a turn: the offer,
-     the wait and the two buttons, centred, with no timestamp. It is not
+  /* The queue, rendered in the transcript rather than as a turn: what is
+     happening, the wait and a way out, centred, with no timestamp. It is not
      something anyone said, so stamping it invites the member to read it as
-     another message instead of as the choice it is.
+     another message.
 
-     One element for both states. Deciding and waiting are the same card in the
-     same three slots, and the card is retitled in place rather than removed and
-     rebuilt, so the second state can be seen to be a continuation of the first.
-     `role="status"` is set here, on an empty node, and the node is in the
-     document before any of its content changes: a live region filled before it
-     is attached is never announced. */
-  function renderOffer() {
+     There used to be a decision before it, the same card offering "Cancel" and
+     "Wait" first and retitling itself in place once Wait was pressed. The
+     designer cut that step: a member who asked for a person has already
+     decided, so the card opens on "Connecting you to a live agent", and the
+     cancel is the back-out the offer's first button used to be.
+     `role="status"` is set on an empty node that is in the document before any
+     content goes in: a live region filled before it is attached is never
+     announced. */
+  function renderQueue() {
     clearEscalate();
 
     const block = document.createElement('li');
-    block.className = 'chat-escalate';
+    block.className = 'chat-escalate is-waiting';
     block.id = 'chat-escalate';
     block.setAttribute('role', 'status');
     log.appendChild(block);
 
+    /* Text first, dots after it: the wave trails the words rather than leading
+       them, so "Connecting you to a live agent" reads before the movement it is
+       waiting on, the way the typing indicator sits after the speaker. */
     const title = document.createElement('p');
     title.className = 'chat-escalate-title';
     title.id = 'chat-escalate-title';
-    title.textContent = KB.ESCALATION.offerTitle;
+    const dots = document.createElement('span');
+    dots.className = 'chat-escalate-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.innerHTML = '<span></span><span></span><span></span>';
+    title.appendChild(document.createTextNode(KB.ESCALATION.connecting));
+    title.appendChild(dots);
 
     const wait = document.createElement('p');
     wait.className = 'chat-escalate-wait';
@@ -868,24 +983,16 @@
     row.className = 'chat-escalate-actions';
     row.id = 'chat-escalate-actions';
 
-    KB.ESCALATION.offerActions.forEach(function (spec) {
-      const btn = document.createElement('button');
-      btn.className = 'btn ' + spec.variant + ' btn-sm';
-      btn.type = 'button';
-      btn.dataset.action = spec.action;
-      btn.textContent = spec.label;
-      /* The visible label leans on the card's title for its subject; the
-         accessible name does not get to assume that context. */
-      if (spec.aria) btn.setAttribute('aria-label', spec.aria);
-      btn.addEventListener('click', function () {
-        if (spec.action === 'connect') connectAgent();
-        else {
-          clearEscalate();
-          keepAsking();
-        }
-      });
-      row.appendChild(btn);
-    });
+    /* A wait you cannot leave is a trap, so it keeps a cancel, and the composer
+       stays live, because a member waiting on a live agent may still want
+       Cogent to answer something else in the meantime. */
+    const cancel = document.createElement('button');
+    cancel.className = 'btn btn-secondary btn-sm';
+    cancel.type = 'button';
+    cancel.dataset.action = 'cancel';
+    cancel.textContent = KB.ESCALATION.cancelLabel;
+    cancel.addEventListener('click', cancelQueue);
+    row.appendChild(cancel);
 
     block.appendChild(title);
     block.appendChild(wait);
@@ -920,26 +1027,29 @@
      drawing it as a target promises something that no longer happens.
      ------------------------------------------------------------------------- */
 
-  function clearLots() {
-    const block = document.getElementById('chat-lots');
-    if (block) block.remove();
-  }
-
-  /* `host` is the bot turn that asked the question. The picker goes inside it,
-     ahead of the stamp, so the timestamp and thumbs close the whole turn instead
-     of splitting the answer from the rows that finish it.
-     Inside the turn rather than after it, because the stamp and thumbs outlive
-     the picker: the rows go the moment one is pressed, and the answer stays in
-     the transcript to be rated afterwards. Moving the stamp itself below a
-     transient element would have taken the thumbs down with it. */
-  function renderLotPicker(want, host) {
-    clearLots();
-
+  /* `host` is the bot turn the strip belongs to. It goes inside that turn, ahead
+     of the stamp, so the timestamp and thumbs close the whole turn instead of
+     splitting the sentence from the cards that finish it. The stamp and thumbs
+     rate the answer, and the cards are part of the answer, so the one must sit
+     under the other.
+     That used to be an argument about outliving: the rows went the moment one
+     was pressed and the stamp had to survive them. They no longer go at all, so
+     it is now the simpler claim, that this is one turn. */
+  /* `items` is the list of lots to draw and `single` says which of two answers
+     this is. The strip under a title or transport question passes all five recent
+     lots; a lot number the member typed passes the one lot it names, drawn full
+     width with no "view all lots" foot, since a single named lot is not the strip
+     of recent ones and does not stand in for it. Same card either way, built by
+     the same loop, so the two cannot drift apart. */
+  function renderLotPicker(items, want, host, single) {
     /* A div, not an li: this nests inside the message row rather than sitting
-       beside it in the log, and only list items belong in an <ol>. */
+       beside it in the log, and only list items belong in an <ol>.
+       No id on it. There used to be one, `chat-lots`, and it was how the
+       previous strip was found and removed; now that strips persist there can
+       be several in the log at once and an id would be duplicated across all of
+       them. Everything that styles or finds a strip keys off the class. */
     const block = document.createElement('div');
-    block.className = 'chat-lots';
-    block.id = 'chat-lots';
+    block.className = single ? 'chat-lots chat-lots--single' : 'chat-lots';
 
     /* A real list, and now a horizontal one. The cards stopped being controls
        the moment they started carrying the status, so a <ul> of <li> says what
@@ -952,81 +1062,83 @@
        and the clipped card at the panel edge is what says there are more. */
     const group = document.createElement('ul');
     group.className = 'chat-lots-group';
-    group.setAttribute('aria-label', KB.LOT_PICKER.legend);
+    group.setAttribute('aria-label', single
+      ? KB.LOT_PICKER.oneLegend(items[0].lot)
+      : KB.LOT_PICKER.legend);
 
-    KB.LOTS.slice(0, LOT_LIMIT).forEach(function (item) {
+    items.forEach(function (item) {
       /* Resolved through the knowledge base, never here, so the card and the
-         answer to the same number typed in cannot disagree. */
+         answer to the same number typed in cannot disagree.
+         The band leads with the title status when no question fixes which one it
+         is (a bare number answers both in the text below), and with the asked-for
+         status when a title, transport or payment question set `want`.
+         `want` goes through untouched: defaulting an unset one to title is
+         `statusFor`'s job, and it used to be done here as well. A second copy of
+         that decision is precisely the drift the resolver exists to prevent, and
+         with three axes the copy here would have had to name every one of them to
+         keep working. */
       const status = KB.LOT_PICKER.statusFor(item.lot, want);
       const yard = KB.LOT_PICKER.yardFor(item.lot);
 
       const card = document.createElement('li');
       card.className = 'chat-lot';
 
-      /* Number, vehicle, yard: what the card is, in three lines tight enough to
-         read as one block, above the photo rather than beside it. The card is
-         220px wide, and a photo taking a column out of that left the model name
-         wrapping to three lines. */
+      /* The vehicle, then everything else identifying the lot on one line under
+         it. This was three lines: number, then vehicle, then yard behind a pin.
+         The design promotes the vehicle to the card's title and folds the number
+         and the yard into one quiet line beneath, which is the order the strip is
+         read in anyway. Five cards are told apart by the vehicle; the number is
+         what a member checks once they have found the one they meant. */
       const head = document.createElement('span');
       head.className = 'chat-lot-head';
 
-      /* "#" is fine to look at and wrong to hear: screen readers say "number
-         sign" or "pound". The hash is shown and not spoken, "Lot" is both, and
-         the number belongs to both.
-         This used to be fixed by an aria-label on the row, which a plain <li>
-         has no business carrying. */
-      const number = document.createElement('span');
-      number.className = 'chat-lot-number';
-      number.innerHTML = '<span aria-hidden="true">' + KB.LOT_PICKER.lotPrefix +
-        '</span><span class="sr-only">Lot </span>';
-      number.appendChild(document.createTextNode(item.lot));
-
+      /* The title now, so it takes the weight and the ink of one: semibold on
+         primary, where it was regular on secondary while it sat second. */
       const vehicle = document.createElement('span');
       vehicle.className = 'chat-lot-vehicle';
+
+      /* "Lot 84330933 · TX-Dallas", in tertiary ink, and no pin.
+         The pin went with the yard's own line. It existed because the yard name
+         sat under the model name in the same ink at the same size and read as a
+         third line of it; with the number beside it and the title above it in a
+         heavier weight, there is nothing left for it to be mistaken for.
+         `lotPrefix` spells the word out where it was "Lot #". The hash was
+         shown-not-spoken, needing an aria-hidden span and an sr-only "Lot " so a
+         screen reader would not say "number sign". Spelled out it is simply read,
+         and the three nodes collapse into one. */
+      const meta = document.createElement('span');
+      meta.className = 'chat-lot-meta';
+
+      /* The vehicle is the title, and the number and yard fold into one quiet line
+         beneath it. Every card names a vehicle: a won lot from its own row, a lot
+         number the member typed in from the same hash its status and yard come
+         from (see `vehicleFor`). So the card is the same three-part shape whether
+         the lot is one of the five or one the member went looking for. */
       vehicle.textContent = item.vehicle;
+      meta.textContent = KB.LOT_PICKER.lotPrefix + item.lot +
+        KB.LOT_PICKER.metaSeparator + yard.name;
 
-      /* Which yard the lot is at, in body ink and nothing more. It was a blue
-         link the member pressed for the hours, then plain text with an ⓘ beside
-         it, and it is now the third line of the record.
-         Both of those were a control on a card that has one control. The hours
-         are not lost: they still close a typed status answer, gated on `visit`,
-         which is where a member asking about collection gets them.
-         On every card and not only the ones the member still has to collect
-         from, because a delivered lot was still somewhere, and it is doing the
-         job the portal's Location column does: telling two lots of the same
-         model apart. */
-      const where = document.createElement('span');
-      where.className = 'chat-lot-where';
-      /* A pin in front of it, because the name on its own did not say what kind
-         of fact it was: "TX-Dallas" sat under "2022 Volvo XC90 T6 Momentum" in the
-         same ink at the same size and read as a third line of the model name.
-         A glyph rather than a heavier weight or a darker shade, both of which
-         would have made the yard compete with the status for the eye. The mark
-         says "place" at a glance and changes nothing about the type.
-         aria-hidden: the pin is what the yard name already is, and "image" in
-         front of it is noise. */
-      where.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' +
-        '<use href="#icon-pin"></use></svg>';
-
-      const yardName = document.createElement('span');
-      yardName.textContent = yard.name;
-      where.appendChild(yardName);
-
-      head.appendChild(number);
       head.appendChild(vehicle);
-      head.appendChild(where);
+      head.appendChild(meta);
 
-      /* The photo is decoration standing in for one: a silhouette on a wash, not
-         a vehicle. aria-hidden because the lines above it are what actually
-         identify the card, and "image" on a placeholder is noise. */
-      const photo = document.createElement('span');
+      /* The vehicle's photo. Empty alt because the title under it already names
+         the car, and a screen reader hearing it twice per card in a strip of five
+         is noise. Lazy, since all but the first two cards start off screen. */
+      const photo = document.createElement('img');
       photo.className = 'chat-lot-photo';
-      photo.setAttribute('aria-hidden', 'true');
-      photo.innerHTML = '<svg viewBox="0 0 24 24"><use href="#icon-car"></use></svg>';
+      photo.src = KB.LOT_PICKER.photoFor(item.lot);
+      photo.alt = '';
+      photo.loading = 'lazy';
+      photo.decoding = 'async';
+      photo.width = 480;
+      photo.height = 320;
 
       /* The answer, and now also the way in. A band across the foot of the card
-         carrying the status label, an external-link glyph beside it, and whatever
-         qualifies the status on the line below.
+         carrying the status label, a chevron beside it, and whatever qualifies the
+         status on the line below. The chevron, not the external-link glyph the band
+         used to carry: the band opens the lot's details in the same portal, so the
+         mark that reads "there is more of this to see" fits it better than one that
+         promises leaving the site, and the shelf's links are inert besides.
          It replaced a gray band plus a full-width "View" button under it. One
          target instead of two elements: the band was already the thing a member
          reads the card for, so making it the thing they press removes a control
@@ -1061,7 +1173,7 @@
       line.appendChild(label);
 
       line.insertAdjacentHTML('beforeend',
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external">' +
+        '<svg viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-chevron-right-fill">' +
         '</use></svg>');
       state.appendChild(line);
 
@@ -1080,6 +1192,42 @@
       forLot.textContent = KB.LOT_PICKER.detailsLabel(item.lot);
       state.appendChild(forLot);
 
+      /* The band and anything under it travel as one block, and the block is what
+         is pushed to the floor of the card. Always built, even on the title and
+         transport cards where it holds only the band, so there is one code path
+         and those two axes draw exactly what they drew before.
+         It exists because of `Pay now`. The band used to carry `margin-top: auto`
+         itself; inside a flex column with a button after it, a band still carrying
+         that would push itself up off its own button. */
+      const foot = document.createElement('span');
+      foot.className = 'chat-lot-foot';
+      foot.appendChild(state);
+
+      /* The second target, on the payment axis only and only where something is
+         owed. This is a deliberate exception to "the status band is the card's one
+         target", made by the designer and drawn that way in all three payment
+         frames: the old "View" button was the band's own action spelled twice,
+         and paying is a different act from looking. A paid card has nothing to
+         pay, so it keeps the band alone and the strip's buttons mark exactly the
+         cards that need one.
+         An anchor, so it inherits the shelf's inertness from the delegated swallow
+         rather than needing a handler, and SM because that is the in-card button
+         size everywhere else here.
+         Payment answers only. `Mail hold` and `Delivery hold` say they are
+         waiting on payment, and for a while they carried the button too; the
+         designer took it back off, so a title or transport card is the band alone
+         and paying is offered where the member asked about paying. */
+      if (status.owed) {
+        const pay = document.createElement('a');
+        pay.className = 'btn btn-primary btn-sm chat-lot-pay';
+        pay.href = KB.LOT_PICKER.detailsHref;
+        pay.textContent = 'Pay now';
+        /* Five buttons all reading "Pay now" name nothing on their own, the same
+           problem the band's own `sr-only` lot number solves. */
+        pay.setAttribute('aria-label', 'Pay now for lot ' + item.lot);
+        foot.appendChild(pay);
+      }
+
       /* Photo first, then what the lot is, then the answer that is also the link.
          The photo led the card in the reference and it earns the position: five
          cards in a strip are told apart by the vehicle before anything else is
@@ -1087,7 +1235,7 @@
          find its number. */
       card.appendChild(photo);
       card.appendChild(head);
-      card.appendChild(state);
+      card.appendChild(foot);
 
       group.appendChild(card);
     });
@@ -1096,33 +1244,71 @@
 
     /* The way out of a strip that is only ever five cards long. Under the cards
        rather than in the sentence above them, where it competed with them for the
-       same glance. */
-    const more = document.createElement('p');
-    more.className = 'chat-lots-more';
-    /* Only the page name is the anchor. "View more lots in" is the sentence
-       around it, in body ink, and the thing the member presses is the place they
-       are being sent, which is the pair the member portal draws.
-       Nodes rather than one innerHTML string, so the page label goes in as text
-       and the ampersand in "Payments & logistics" is escaped by the DOM instead
-       of relying on a bare & parsing the way it happens to today. */
-    more.appendChild(document.createTextNode(KB.LOT_PICKER.more + ' '));
+       same glance. A single named lot is not the strip of recent ones, so it
+       carries no "view all lots" foot: the member asked about one lot and got it,
+       and that line would send them somewhere they did not ask to go. */
+    if (!single) {
+      const more = document.createElement('p');
+      more.className = 'chat-lots-more';
+      /* Only the page name is the anchor. "Go to" before it and "to view all
+         lots." after it are the sentence around it, in body ink, and the thing the
+         member presses is the place they are being sent, which is the pair the
+         member portal draws.
+         Nodes rather than one innerHTML string, so the page label goes in as text
+         and the ampersand in "Payments & logistics" is escaped by the DOM instead
+         of relying on a bare & parsing the way it happens to today. */
+      more.appendChild(document.createTextNode(KB.LOT_PICKER.more + ' '));
 
-    const moreLink = document.createElement('a');
-    moreLink.href = KB.LOT_PICKER.moreHref;
-    moreLink.textContent = KB.LOT_PICKER.moreLink;
+      const moreLink = document.createElement('a');
+      moreLink.href = KB.LOT_PICKER.moreHref;
+      moreLink.textContent = KB.LOT_PICKER.moreLink;
+      more.appendChild(moreLink);
 
-    /* The glyph goes inside the anchor, so it takes the link's blue and moves
-       with it rather than sitting beside it as a second thing on the line.
-       aria-hidden: it is the same claim the words already make, and this shelf
-       has no "opens in a new tab" wording to pair it with. */
-    moreLink.insertAdjacentHTML('beforeend',
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external">' +
-      '</use></svg>');
-    more.appendChild(moreLink);
-    block.appendChild(more);
+      /* The tail of the sentence, after the link, in body ink. No glyph beside the
+         page name: the mark the reference draws promises an external jump, and
+         every link here is inert, so the words carry the destination on their
+         own. */
+      more.appendChild(document.createTextNode(' ' + KB.LOT_PICKER.moreTail));
+      block.appendChild(more);
+    }
 
     host.insertBefore(block, host.querySelector('.chat-meta'));
     scrollToLatest();
+  }
+
+  /* A lot record for a number, whether or not it is one of the member's five won
+     lots. A won lot brings its vehicle and yard; anything else typed in is a
+     stand-in the card draws with the number as its title, since the prototype has
+     no vehicle for an arbitrary number and does not invent one. The status and
+     yard still resolve, off the same hash the typed answer uses, so the card and
+     the sentence agree. */
+  function lotItemFor(number) {
+    const known = KB.LOTS.filter(function (item) {
+      return item.lot === number;
+    })[0];
+    /* A won lot is drawn from its own row; a typed number that is not one of the
+       five gets a hash-derived vehicle, the way its status and yard already are,
+       so the card names a vehicle rather than sitting under the bare lot number.
+       `vehicleFor` returns the known lot's own vehicle for a number in the list,
+       so this and the strip cannot disagree about the same lot. */
+    return known || { lot: number, vehicle: KB.LOT_PICKER.vehicleFor(number) };
+  }
+
+  /* A lot number the member gave, bare or named in a question. The text answers
+     the status the way it always has, and a single card for that one lot goes in
+     alongside it, so a typed number gets the same card the strip draws for a won
+     lot. Eligibility is the exception: it is a different question about the same
+     number and its answer carries no status card, so none is drawn. */
+  function answerLotNumber(number, want, message) {
+    missStreak = 0;
+    pendingLookup = null;
+    respond('bot', thinkingDelay(message), function (role) {
+      const turn = addMessage(role, KB.LOT_NUMBER.reply(number, want));
+      if (want !== 'eligibility') {
+        renderLotPicker([lotItemFor(number)], want, turn, true);
+      }
+      setSuggestions(KB.LOT_NUMBER.chipsFor(want));
+    });
   }
 
 
@@ -1131,35 +1317,6 @@
      Address and phone are deliberately absent: the portal shows both, and this
      prototype holds neither. Inventing a street a member could drive to is a
      worse fake than an incomplete panel. */
-  /* Height by measurement: read, mutate, read, animate the difference. The card
-     is the same node throughout, so the only thing that has to be animated is
-     the gap between what it was and what it became. */
-  function morphEscalate(mutate) {
-    const card = document.getElementById('chat-escalate');
-    if (!card) {
-      mutate();
-      return;
-    }
-    if (reducedMotion.matches || !card.animate) {
-      mutate();
-      return;
-    }
-
-    const from = card.getBoundingClientRect().height;
-    mutate();
-    const to = card.getBoundingClientRect().height;
-    if (Math.abs(to - from) < 1) return;
-
-    card.classList.add('is-morphing');
-    const anim = card.animate(
-      [{ height: from + 'px' }, { height: to + 'px' }],
-      { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
-    );
-    anim.finished
-      .then(function () { card.classList.remove('is-morphing'); })
-      .catch(function () { card.classList.remove('is-morphing'); });
-  }
-
   /* Collapse the card into the note that replaces it, rather than removing it
      and appending the note somewhere else. Both exits used to jump the
      transcript by the card's full height; on arrival that mattered most,
@@ -1204,10 +1361,10 @@
 
     mode = 'queued';
     setSuggestions(null);
-    showQueue();
+    renderQueue();
 
     /* Reassurance once the wait stops feeling brief. Real threshold, so under
-       the scripted 3.6s handoff below it never fires: lengthen that wait to see
+       the scripted 5.6s handoff below it never fires: lengthen that wait to see
        it. Kept even under reduced motion, because this one is information
        rather than decoration. */
     window.clearTimeout(queueHeartbeat);
@@ -1219,7 +1376,7 @@
     /* The reduced-motion path stays short. It is there to get someone who has
        asked for less movement past a wait that is only scenery, and a second
        spent on realism is exactly what they opted out of. */
-    const wait = reducedMotion.matches ? 400 : 3600;
+    const wait = reducedMotion.matches ? 400 : 5600;
     window.clearTimeout(pendingReply);
     pendingReply = window.setTimeout(function () {
       mode = 'agent';
@@ -1229,7 +1386,7 @@
          where the member was already looking. */
       window.clearTimeout(queueHeartbeat);
       collapseEscalate(function () {
-        addNote(KB.ESCALATION.received(KB.ESCALATION.agent.name));
+        addNote(KB.ESCALATION.received(KB.ESCALATION.agent.name), true);
         /* The opener types like everything else Maya sends. Landing it in the
            same frame as the join note was the other place the person read as a
            script firing: nobody joins a chat and has a sentence already on the
@@ -1244,60 +1401,6 @@
          suggesting things during the agent chat. */
       setSuggestions(null);
     }, wait);
-  }
-
-  /* Waiting is the same card, retitled. A wait you cannot leave is a trap, so it
-     keeps a cancel, and the composer stays live, because a member waiting on a
-     live agent may still want Cogent to answer something else in the meantime. */
-  function showQueue() {
-    const card = document.getElementById('chat-escalate');
-    if (!card) return;
-
-    const title = document.getElementById('chat-escalate-title');
-    const row = document.getElementById('chat-escalate-actions');
-    const taken = row.querySelector('[data-action="connect"]');
-
-    /* Collapse the taken action's width instead of removing it outright: the row
-       should close the gap rather than jump. */
-    if (taken && taken.animate && !reducedMotion.matches) {
-      const width = taken.getBoundingClientRect().width;
-      taken.style.overflow = 'hidden';
-      taken.animate(
-        [
-          { width: width + 'px', opacity: 1, paddingLeft: '16px', paddingRight: '16px' },
-          { width: '0px', opacity: 0, paddingLeft: '0px', paddingRight: '0px' }
-        ],
-        { duration: 200, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
-      ).finished.then(function () { taken.remove(); }).catch(function () { taken.remove(); });
-    } else if (taken) {
-      taken.remove();
-    }
-
-    morphEscalate(function () {
-      card.classList.add('is-waiting');
-      title.textContent = '';
-      const dots = document.createElement('span');
-      dots.className = 'chat-escalate-dots';
-      dots.setAttribute('aria-hidden', 'true');
-      dots.innerHTML = '<span></span><span></span><span></span>';
-      title.appendChild(dots);
-      title.appendChild(document.createTextNode(KB.ESCALATION.connecting));
-
-      const decline = row.querySelector('[data-action="dismiss"]');
-      if (decline) {
-        decline.textContent = KB.ESCALATION.cancelLabel;
-        /* Stays SM. It is the same button in the same card, so it keeps the same
-           height, radius and type: a control that resizes mid-morph reads as a
-           new control, which is the opposite of what one card in two states is
-           for. Only the label and the width change. */
-        decline.className = 'btn btn-secondary btn-sm';
-        decline.dataset.action = 'cancel';
-        decline.replaceWith(decline.cloneNode(true));
-        row.querySelector('[data-action="cancel"]').addEventListener('click', cancelQueue);
-      }
-    });
-
-    scrollToLatest();
   }
 
   function cancelQueue() {
@@ -1365,7 +1468,7 @@
     shelf.classList.remove('is-wrapup');
     wrapActions.innerHTML = '';
     wrapActions.hidden = true;
-    wrapActions.classList.remove('is-docked', 'is-pair');
+    wrapActions.classList.remove('is-docked');
     footer.appendChild(wrapActions);
     clearSurvey();
     log.innerHTML = '';
@@ -1404,28 +1507,40 @@
     layoutWrapActions();
   }
 
-  /* Submit and "Start new chat" arrange differently by form.
-     In the sheet they share a row, the secondary on the left and the primary on
-     the right, which is the order every other pair in this shelf takes. Docked
-     on a phone the two were a stack of full-width buttons pinned across the
-     bottom, and a quiet button directly under a primary one at the same width
-     reads as a second, lesser submit rather than a way out. Side by side they
-     are plainly two different things, and the bar costs one row instead of two.
-     In the popup they stay stacked and the exit stays quiet: there is no pinned
-     bar to pay for there, and the actions read as the end of the form.
-     Order is set in the DOM rather than with `order`, so focus follows what the
-     eye follows. Only the survey's own pair carries data-act, so the post-submit
-     Close / Start new chat pair falls through untouched: it is already a row. */
+  /* The two buttons at the end of the wrap-up: **a stack, primary on top, in both
+     forms**. One layout everywhere, which is why there is so little here.
+     Both pairs were rows once, and each for its own reason. The survey's pair was
+     side by side on the phone on the argument that a quiet button under a primary
+     one at the same width reads as a second, lesser submit rather than a way out;
+     docked it is an outlined `btn-secondary`, which does not have that problem, and
+     stacked at full width the primary is unmissable. The post-submit pair was a row
+     in the popup because it sits directly under the receipt alert and a row is
+     compact there; stacked it still sits directly under it, and it now agrees with
+     every other button pair the member has met in this panel.
+     What is still different by form is only where the stack lives and what the exit
+     weighs: docked in the sticky footer with an outlined exit on the phone, in the
+     body with a quiet one in the popup.
+     Order is set in the DOM and never with `order`, so focus follows what the eye
+     follows. Keyed off the primary rather than a data-act so it covers both pairs:
+     only the survey's own carries data-act. */
   function layoutWrapActions() {
-    const submit = wrapActions.querySelector('[data-act="submit"]');
-    const newChat = wrapActions.querySelector('[data-act="new"]');
-    if (!submit || !newChat) return;
+    const primary = wrapActions.querySelector('.btn-primary');
+    if (!primary) return;
+    const other = Array.prototype.filter.call(wrapActions.children, function (el) {
+      return el !== primary;
+    })[0];
+    if (!other) return;
 
-    const docked = wrapActions.classList.contains('is-docked');
-    wrapActions.classList.toggle('is-pair', docked);
-    newChat.className = 'btn btn-md ' + (docked ? 'btn-secondary' : 'btn-quiet');
-    wrapActions.appendChild(docked ? newChat : submit);
-    wrapActions.appendChild(docked ? submit : newChat);
+    /* The survey's exit swaps weight by form. The post-submit pair has no data-act
+       and keeps the outlined one it was built with. */
+    const newChat = wrapActions.querySelector('[data-act="new"]');
+    if (newChat) {
+      newChat.className = 'btn btn-md ' +
+        (wrapActions.classList.contains('is-docked') ? 'btn-secondary' : 'btn-quiet');
+    }
+
+    wrapActions.appendChild(primary);
+    wrapActions.appendChild(other);
   }
 
   /* One header control, three states: absent while Cogent is answering, "End
@@ -1749,7 +1864,6 @@
     newChat.addEventListener('click', startNewChat);
 
     wrapActions.innerHTML = '';
-    wrapActions.classList.remove('is-pair');
     wrapActions.appendChild(submit);
     wrapActions.appendChild(newChat);
     wrapActions.hidden = false;
@@ -1812,7 +1926,6 @@
     leave.addEventListener('click', closeShelf);
 
     wrapActions.innerHTML = '';
-    wrapActions.classList.add('is-pair');
     wrapActions.appendChild(stay);
     wrapActions.appendChild(leave);
     wrapActions.hidden = false;
@@ -1837,17 +1950,18 @@
     }
     shelfTitle.textContent = isAgent ? agent.name : KB.ASSISTANT.name;
 
-    /* The subtitle is now the agent's role and nothing else. The AI notice moved
-       under the composer, so in Cogent's own mode the slot is empty and the name
-       stands alone. Empty means hidden, not blank: a 16px line of nothing still
-       takes 16px and would leave the title floating off-centre. */
-    subtitle.textContent = isAgent ? agent.role : '';
-    subtitle.hidden = !isAgent;
+    /* The subtitle says what is on the other end, in both modes: "AI chatbot"
+       under Cogent, "Live agent" under Maya. Same slot, same 12/16 line, so the
+       header keeps one shape across the handoff and only the words change. The
+       presence dot is the agent's alone, by the designer's call: it reports a
+       person being there, and a chatbot is always there. */
+    subtitle.textContent = isAgent ? agent.role : KB.ASSISTANT.role;
+    subtitle.hidden = false;
     subtitle.classList.toggle('chat-subtitle-live', isAgent);
 
-    /* One line centres on the avatar; two align to the first line's cap height.
-       The class carries which case we are in so the CSS does not have to guess. */
-    shelfHead.classList.toggle('has-subtitle', isAgent);
+    /* Two lines in both modes now, so the header always aligns the avatar to the
+       first line's cap height rather than centring it. */
+    shelfHead.classList.add('has-subtitle');
 
     /* Hidden while a person is answering. "AI responses may be inaccurate" is
        not true of anything Maya types, and a disclaimer that outlives what it
@@ -1864,6 +1978,12 @@
       ? agent.initials
       : '<svg viewBox="0 0 1100 1100"><use href="#icon-cogent"></use></svg>';
     input.placeholder = isAgent ? 'Message ' + agent.name : 'Ask a question';
+
+    /* Attach sits in the field only while a person is on the other end: sending a
+       file to Cogent has nowhere to go, and offering it would promise an upload the
+       prototype does not have. Hidden collapses it and takes it out of the tab order
+       in one move, the same way the disclaimer above is handled. */
+    attachBtn.hidden = !isAgent;
   }
 
   /* Centred status line. Not a turn in the conversation, so it stays out of the
@@ -1875,12 +1995,21 @@
      two different objects, and the line already says what happened. */
   /* An <li> rather than a <p>: the transcript is an <ol>, and only list items
      are valid children of one. */
-  function addNote(text) {
+  function addNote(text, marker) {
     const note = document.createElement('li');
-    /* Vallejo's Badge, Neutral tone. A session event is a changing system state,
-       which is exactly what Badge is for, so the pill, the fill, the ink and
-       Caption 1 all come from the component rather than being rebuilt here. */
-    note.className = 'chat-note badge badge-neutral';
+    /* Two kinds of note share this row. The quiet ones (thanks, cancelled) are
+       Vallejo's Badge, Neutral tone: a system aside as a centred grey pill, the
+       fill, the ink and Caption 1 all from the component rather than rebuilt
+       here. The agent joining is the one live event in the transcript, and the
+       Figma draws it not as a badge but as Marker / Separator: a centred label
+       flanked by two hairline rules that fill the width, the thread quietly
+       marking that something happened between turns rather than a chip dropped
+       into it. `marker` selects that treatment and `.chat-note-marker` in the
+       shelf CSS carries it, so the class is the whole switch and the styling
+       stays a property of the note rather than a set of values passed in here. */
+    note.className = marker
+      ? 'chat-note chat-note-marker'
+      : 'chat-note badge badge-neutral';
     note.textContent = text;
     log.appendChild(note);
     setEmpty(false);
@@ -2054,7 +2183,10 @@
     scrim.classList.remove('is-closing');
 
     launchers.forEach(function (el) { el.setAttribute('aria-expanded', 'true'); });
-    launcher.removeAttribute('data-unread');
+    /* Opening is reading: the count, the tab title and the announcement all go
+       together, and the pending away message is cancelled rather than left to
+       land on a member who is already looking at the transcript. */
+    clearUnread();
 
     applyModality();
     document.addEventListener('keydown', onKeydown);
@@ -2067,12 +2199,51 @@
 
     /* Move focus synchronously: deferring it to rAF loses the race against the
        browser's own focus handling for the click that opened the shelf.
-       Desktop lands on the composer; touch lands on Close so the on-screen
-       keyboard stays down until the member taps in. */
+       Desktop lands on the composer; touch lands on the minimize control so the
+       on-screen keyboard stays down until the member taps in. */
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     (coarse ? closeBtn : input).focus();
 
     scrollToLatest();
+  }
+
+  /* Minimizing always leaves the circle, never the pill.
+     Closed, the launcher unfurls into "Ask Cogent" on hover, and that is a plain
+     CSS `:hover` rule guarded only on the open state. So the instant `closeShelf`
+     drops `aria-expanded`, a pointer resting on the button satisfies it and the
+     pill snaps open under the cursor, which is exactly where the cursor is when
+     the button is what was just pressed. The member asked to put the panel away
+     and got "Ask Cogent" offered back in the same gesture, which reads as the
+     panel bouncing rather than closing. `data-quiet` holds the unfurl back until
+     the pointer has been somewhere else: leaving and returning is a fresh
+     approach and gets the label, so nothing is lost but the rebound.
+     It is set on every close, including the header's minus and Escape, and taken
+     off by the first pointer event that lands outside the button. That is the
+     cheap way round not being able to ask reliably whether the pointer is on the
+     button at close time: `matches(':hover')` answers, but setting the attribute
+     only when it says yes means a close with the mouse elsewhere never arms it,
+     and if that read were ever wrong the attribute would be armed with nothing
+     to disarm it and the label would be gone for the rest of the visit. Arming
+     it always and disarming on the first move away cannot get stuck, because the
+     disarming event is one the member cannot avoid producing.
+     `pointermove` and `pointerdown` rather than the launcher's own
+     `pointerleave`: a leave never fires if the pointer was never there, and a
+     touch tap latches `:hover` with no leave until something else is touched, so
+     the down is what releases it on a phone. Capture phase so a handler that
+     stops propagation cannot strand it. The listener only exists while the
+     attribute does, and re-adding the same reference is a no-op, so a close
+     while already quiet does not stack. */
+  function quietLauncher() {
+    launcher.setAttribute('data-quiet', '');
+    document.addEventListener('pointermove', unquietLauncher, true);
+    document.addEventListener('pointerdown', unquietLauncher, true);
+  }
+
+  function unquietLauncher(event) {
+    if (launcher.contains(event.target)) return;
+    launcher.removeAttribute('data-quiet');
+    document.removeEventListener('pointermove', unquietLauncher, true);
+    document.removeEventListener('pointerdown', unquietLauncher, true);
   }
 
   function closeShelf() {
@@ -2082,9 +2253,15 @@
     closeConfirm(false);
     isOpen = false;
 
+    /* Only mid-conversation with a person. Cogent has nothing to say to a
+       closed panel: it answers questions and there is nobody asking. */
+    if (mode === 'agent') scheduleAwayMessage();
+
     document.removeEventListener('keydown', onKeydown);
     launchers.forEach(function (el) { el.setAttribute('aria-expanded', 'false'); });
     releaseModality();
+
+    quietLauncher();
 
     const finish = function () {
       shelf.hidden = true;

@@ -1,0 +1,172 @@
+{
+ "desktop": {
+  "id": "inspect-desktop",
+  "prefix": "desktop",
+  "scene": "desktop",
+  "title": "In context",
+  "lede": "The whole page at 1440 wide, with Cogent open in the bottom right, so the panel can be judged in place rather than on its own. The panel is fluid, so the box measured below is its box <em>at this width</em>: 432 wide here, against the 480 reported by the sections that show it on its own, which were shot at 1600. Nothing else about it differs between the two. <strong>Only the panel and its launcher are measured here</strong>; the help center behind them is context, and its header and hero belong to Copart rather than to this shelf. The launcher is the close control while the panel is open. The answer showing is the document check, which is why the transcript is short: a conversation this brief sits at the bottom of the panel, not the top. ",
+  "measure": "measure-desktop.json",
+  "png": "desktop.png",
+  "calibrate": "shelf",
+  "refW": 1440,
+  "refH": 1000
+ },
+ "frame": {
+  "id": "inspect-frame",
+  "prefix": "frame",
+  "scene": "frame",
+  "title": "Frame and empty state",
+  "lede": "Cogent before anyone has typed anything. Every part of the shell is measured here: the header, the empty state with its three starter questions, the composer, and the note under it. The greeting is the one line here that changes by member: signed in it names them, &ldquo;What can I help with, Maitri?&rdquo;, and signed out it drops the name to &ldquo;What can I help with?&rdquo;. That name is the signed-in customer&rsquo;s, read from the session in the real thing and fixed to one here. ",
+  "measure": "measure-frame.json",
+  "png": "frame.png",
+  "calibrate": false
+ },
+ "picker": {
+  "id": "inspect-picker",
+  "prefix": "picker",
+  "scene": "picker",
+  "title": "Transport and title strip",
+  "lede": "Cogent&rsquo;s answer to &ldquo;where is my lot&rdquo;. The lot cards sit in a strip that scrolls sideways and shows <strong>up to five</strong>, so one and a half are visible at a time; both visible cards are measured below. Each card is the photo, then the vehicle as its title, then one line carrying the lot number and the yard, then the status in a band that is also the card&rsquo;s only link. The band is as tall as what is in it. Both bands here carry a date on a second line, but several of the portal&rsquo;s statuses have no qualifier at all, and those bands are one line shorter and still sit on the floor of the card: the bands line up along their bottom edge, not their top. The timestamp and rating sit under the cards, closing the whole answer. The same cards answer <strong>&ldquo;where is my title&rdquo;</strong>: nothing changes except the band, which carries the title status instead of the transport status. ",
+  "measure": "measure-picker.json",
+  "png": "picker.png",
+  "calibrate": true
+ },
+ "payment": {
+  "id": "inspect-payment",
+  "prefix": "payment",
+  "scene": "payment",
+  "title": "Payment strip",
+  "lede": "The same lot strip on the payment axis, resorted <strong>most urgent first</strong>: every overdue lot, then every due one, then the paid ones. This is the fourth lot-card state and the one place in the shelf a card carries <strong>two</strong> targets. The status band is still the card&rsquo;s link, and under it, on any lot that owes money, a full-width <strong>Pay now</strong> button, because paying is a different act from looking. Both visible cards here are unpaid, so both show the pair; a paid card keeps the band alone, and the presence of the button is itself the signal. The bands and buttons travel as one foot block pinned to the floor of the card, so the cards line up along their bottom edge: a paid card&rsquo;s band sits level with an owing card&rsquo;s button, because the thing being levelled is where the card ends. ",
+  "measure": "measure-payment.json",
+  "png": "payment.png",
+  "calibrate": true
+ },
+ "status": {
+  "id": "inspect-status",
+  "prefix": "status",
+  "scene": "status",
+  "title": "Status answer",
+  "lede": "What a lot number typed on its own gets back. With no question attached to it, Cogent answers both statuses, title and transport. This lot still has to be collected, so the yard and its opening hours close the answer; on a lot that is already delivered that last line is left off. ",
+  "measure": "measure-status.json",
+  "png": "status.png",
+  "calibrate": false
+ },
+ "queue": {
+  "id": "inspect-queue",
+  "prefix": "queue",
+  "scene": "queue",
+  "title": "In the queue",
+  "lede": "Asking for a live agent, or a second question Cogent cannot answer, puts this card up straight away: there is no offer step to accept first, since a member who asked has already decided. It reads “Connecting you to a live agent” with the estimated wait under it and a single Cancel request, because a wait you cannot leave is a trap. The typing dots stand in for a spinner, because the member has already learned that those dots mean a reply is coming. ",
+  "measure": "measure-queue.json",
+  "png": "queue.png",
+  "calibrate": false
+ },
+ "agent": {
+  "id": "inspect-agent",
+  "prefix": "agent",
+  "scene": "agent",
+  "title": "Live agent",
+  "lede": "Once a person has joined. The header swaps in their name, a live dot and an End chat button. Turns from a person carry no thumbs, since there is nothing to rate. ",
+  "measure": "measure-agent.json",
+  "png": "agent.png",
+  "calibrate": false
+ },
+ "reasons": {
+  "id": "inspect-reasons",
+  "prefix": "reasons",
+  "scene": "reasons",
+  "title": "What went wrong card",
+  "lede": "What a thumbs down opens: a short list of reasons for the rating. &ldquo;Other&rdquo; is picked here, so the free-text field and its Submit button are showing. ",
+  "measure": "measure-reasons.json",
+  "png": "reasons.png",
+  "calibrate": false
+ },
+ "survey": {
+  "id": "inspect-survey",
+  "prefix": "survey",
+  "scene": "survey",
+  "title": "Post-chat survey",
+  "lede": "The survey that fills the panel once a chat with a person ends. The two buttons are a stack with the primary on top, which is what they are in both forms now; what changes on the phone is that the stack docks into the sticky footer and the exit becomes an outlined button rather than a quiet one. ",
+  "measure": "measure-survey.json",
+  "png": "survey.png",
+  "calibrate": false
+ },
+ "sheetSurvey": {
+  "id": "inspect-sheetSurvey",
+  "prefix": "sheetSurvey",
+  "scene": "sheetSurvey",
+  "title": "Survey on mobile",
+  "lede": "The same survey below 600px, where the panel becomes a full-height sheet. The two buttons leave the panel and dock in the footer, still a stack with the primary on top, pinned across the bottom because Vallejo’s footer is sticky. They were side by side here until the stack won: the exit is outlined rather than quiet when it is docked, so a full-width button under the primary one reads as a way out rather than a second, lesser submit. ",
+  "measure": "measure-sheetSurvey.json",
+  "png": "sheetSurvey.png",
+  "calibrate": false
+ },
+ "mobileContext": {
+  "id": "inspect-mobile-context",
+  "prefix": "mobileContext",
+  "scene": "mobileContext",
+  "measure": "measure-mobileContext.json",
+  "png": "mobileContext.png",
+  "title": "In context on mobile",
+  "calibrate": "shelf",
+  "refW": 390,
+  "refH": 844,
+  "after": "inspect-desktop",
+  "lede": "The same panel below 600px, where it stops being a popup and becomes a modal full-height sheet. The page cannot sit beside it at this width, so what there is to see is the modality: the sheet fills the viewport, its leading corners square off because there is nothing behind them to round against, and a scrim covers the page underneath. The scrim is not measured here because it is exactly the sheet’s own 390 &times; 844, so a region for it would cover the whole image. Same question as the desktop shot, so the two can be compared. "
+ },
+ "confirmEnd": {
+  "id": "inspect-confirm-end",
+  "prefix": "confirmEnd",
+  "scene": "confirmEnd",
+  "title": "End-chat confirmation",
+  "measure": "measure-confirmEnd.json",
+  "png": "confirmEnd.png",
+  "calibrate": false,
+  "after": "inspect-reasons",
+  "lede": "What opens when someone presses End chat in the header. It is the only thing in the shelf that asks before it acts, because leaving a live agent is the one step here that cannot be taken back by pressing the same button again. The card is Vallejo’s modal scoped to the panel rather than to the viewport, so it sits over the conversation instead of over the page. <strong>Only the dialog is measured here.</strong> The scrim covers the panel at ink 45%, so the header, the transcript and the composer all read darker in this shot than their own specs say: they are the same white underneath, and they are measured in the sections that are about them. The card is a fixed 320 wide against Vallejo’s own 400, which is what leaves scrim down both sides at every panel width and makes it read as a card over the conversation rather than a step in it. Its two buttons split the footer in equal halves, the way every button pair in this shelf does. "
+ },
+ "closedUnread": {
+  "id": "inspect-closed-unread",
+  "prefix": "closedUnread",
+  "scene": "closedUnread",
+  "title": "Unread on a closed panel",
+  "measure": "measure-closedUnread.json",
+  "png": "closedUnread.png",
+  "calibrate": false,
+  "after": "inspect-agent",
+  "lede": "What a member sees when they close the panel mid-conversation and the agent then says something. Closing does not end a chat with a person: the transcript and the agent both survive it, so the message has to reach someone who is no longer looking. <strong>This frame is the launcher, not the page.</strong> Every other shot here is the panel or the page around it, but the subject is a 60px button and an 18px count, and at page width the badge is a speck. The launcher is shown at its own size with the page hidden behind it. Two signals are not in the picture and cannot be: the tab title takes a <code>(1)</code> prefix, and a live region announces the message, because a badge and a tab title are both silent to a screen reader. <strong>There is no sound.</strong> That is a decision, not an omission: this is a help centre rather than a messaging app, the autoplay gate is a user gesture and chatting has already supplied several so it would fire reliably rather than be blocked, and there is no <code>prefers-reduced-sound</code> to read, so nobody who does not want it could be honoured. "
+ },
+ "launcherRest": {
+  "id": "inspect-launcher-rest",
+  "prefix": "launcherRest",
+  "scene": "launcherRest",
+  "title": "Launcher at rest",
+  "measure": "measure-launcherRest.json",
+  "png": "launcherRest.png",
+  "calibrate": false,
+  "after": "inspect-closed-unread",
+  "lede": "The launcher before anything happens: a resting circle with the mark knocked out of it. This is the state every other launcher shot on this page departs from, so it belongs beside them rather than only implied by absence. <strong>This frame is the launcher, not the page</strong>, the same 56px button that carries the unread badge in the section above, shown at its own size rather than lost at page width. A cold load also sets an attract dot, data-unread, which is cleared for this shot since a plain circle is its own state and not a badge waiting to be added. "
+ },
+ "launcherPill": {
+  "id": "inspect-launcher-pill",
+  "prefix": "launcherPill",
+  "scene": "launcherPill",
+  "title": "Launcher hover pill",
+  "measure": "measure-launcherPill.json",
+  "png": "launcherPill.png",
+  "calibrate": false,
+  "after": "inspect-launcher-rest",
+  "lede": "Closed, a pointer resting on the launcher grows the circle into a stadium and “Ask Cogent” rides out beside the mark. <strong>Headless Chrome never fires :hover</strong>, so this frame reproduces the rule's own values rather than the rule itself: var(--space-4) of padding on both sides of the button, and the label unfurled to var(--space-2) of margin and full opacity. The frame widens with the label rather than holding a fixed square: a crop that did not grow with it would slide every hotspot below outward, the same drift a fixed crop would cause on any variable-width state. "
+ },
+ "launcherMinus": {
+  "id": "inspect-launcher-minus",
+  "prefix": "launcherMinus",
+  "scene": "launcherMinus",
+  "title": "Launcher open, minus",
+  "measure": "measure-launcherMinus.json",
+  "png": "launcherMinus.png",
+  "calibrate": false,
+  "after": "inspect-launcher-pill",
+  "lede": "Open, the launcher stays on screen in its corner and its mark crossfades to a minus, so pressing it minimizes the panel rather than discarding the chat. That gives two minimize controls, this one and the header's own, by the designer's call. The crossfade is pure CSS keyed off aria-expanded, so opening the panel is the only step this shot needs; nothing here is forced. "
+ }
+}

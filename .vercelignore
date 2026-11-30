@@ -4,9 +4,15 @@
 # static and unauthenticated, so anything not listed here is readable by anyone with
 # the link: CLAUDE.md was being served at /CLAUDE.md with a 200 while README.md, the
 # one written to be read, was excluded. That was the wrong way round.
+# cogent-handoff/ is a second deliverable with its own Vercel project and its own
+# URL, and it now lives inside this directory rather than beside it. Without this
+# line the prototype's deploy would also serve the whole handoff, captures and all,
+# at /cogent-handoff/, so the same document would answer at two addresses and the
+# stale one would be the one nobody remembered to regenerate.
 .claude/
 tools/
 docs/
+cogent-handoff/
 dev-server.js
 README.md
 CLAUDE.md

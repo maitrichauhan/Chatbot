@@ -969,11 +969,22 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 60px;
-  height: 60px;
+  /* Shrink-wraps its content: closed the figure is the only thing in it and the
+     56px min-width floors the box to the circle, the figure centred in it by the
+     flex. No side padding closed, so the border cannot push the width past the
+     height into an oval. On hover the label unfurls and the side padding opens
+     (below); the width follows the content out into a pill, no width animation of
+     its own needed, the child's max-width and the padding are what grow. */
+  width: auto;
+  min-width: 56px;
+  height: 56px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-full);
+  /* A fixed half-height radius, not var(--radius-full): that token is 50%, which
+     draws a circle only while the box is square and an ellipse the moment the pill
+     stretches wide. 28px is half the 56px height, so the ends stay true
+     semicircles at every width, a circle closed and a stadium open. */
+  border-radius: 28px;
 
   /* Dark, and the mark knocked out of it. The light cut was tried here first and
      the trade was not worth it: a wash-coloured circle sits at 1.1:1 against a
@@ -985,7 +996,7 @@ body {
      was drawn with. */
   background-image: linear-gradient(var(--blue-600), var(--blue-800));
   box-shadow: var(--elevation-primary-rest);
-  /* Paints the knocked-out mark and the close X alike. The wash, not white: it
+  /* Paints the knocked-out mark. The wash, not white: it
      is the value the mark was cut at, and pure white on this blue is harder
      than the artwork intends. */
   color: var(--interactive-selected-wash);
@@ -995,12 +1006,24 @@ body {
   transition:
     background-color var(--duration-fast) var(--ease-enter),
     box-shadow var(--duration-fast) var(--ease-enter),
-    transform var(--duration-moderate) var(--ease-spring);
+    transform var(--duration-moderate) var(--ease-spring),
+    padding var(--duration-moderate) var(--ease-spring);
 }
 
 .cp-fab:hover {
   background-image: linear-gradient(var(--interactive-primary-hover), var(--blue-800));
   box-shadow: var(--elevation-primary-hover);
+}
+
+/* Closed, hovering opens the pill: the side padding gives the word its margins
+   and the mark its inset from the leading edge. Guarded on the closed state so an
+   open launcher (its mark now a minus) never grows a label it would contradict.
+   And guarded on `data-quiet`, which is set for as long as the pointer stays on
+   the button after it has just minimized the panel: see the attribute's own note
+   in chat.js. Only the pill is held back, not `.cp-fab:hover` above: the button
+   is genuinely under the pointer and still darkens, it just does not unfurl. */
+.cp-fab:hover:not([aria-expanded="true"]):not([data-quiet]) {
+  padding: 0 var(--space-4);
 }
 
 .cp-fab:active {
@@ -1013,30 +1036,90 @@ body {
   outline-offset: 3px;
 }
 
+/* A fixed 28px flex item so the label lays out beside the glyph rather than on
+   top of it. The two glyphs stack inside it, absolutely positioned, so they
+   crossfade in one spot; the figure only reserves the row width. */
+.cp-fab-figure {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
 .cp-fab-icon {
+  /* Absolute with no insets, so each glyph is dropped at its static position,
+     which the figure's flex centres. That keeps them centred whatever their size,
+     so the 40px mark overflowing the 28px box (below) stays dead-centre rather
+     than dropping to an edge, and leaves transform free for the crossfade's own
+     rotate and scale that a translate-based centring would fight. It is the same
+     centring the launcher itself used before the label went in. */
   position: absolute;
   width: 28px;
   height: 28px;
+  /* Opt out of the vallejo reset's img/svg { max-width: 100% }, which otherwise
+     caps a glyph to its 28px figure and squashes the wider mark (below) to 28
+     across while its height stays 40. The width the mark rule sets is the width. */
+  max-width: none;
   fill: currentColor;
-  /* fill above is for the close X. The mark carries its own gradient, and a CSS
-     fill beats the presentation attribute that sets it, so it opts out and
-     takes the larger box the artwork's built-in clear space needs. */
+  /* The mark is now the only icon, and it carries its own gradient: a CSS fill
+     beats the presentation attribute that sets it, so it opts out (below) and
+     takes the larger box the artwork's built-in clear space needs. The fill
+     here is a harmless default nothing paints with. */
   transition:
     opacity var(--duration-normal) var(--ease-enter),
     transform var(--duration-normal) var(--ease-enter);
 }
 
+/* Closed, the circle unfurls into a pill on hover and this rides out beside the
+   mark. Collapsed it is zero-width and clipped, so the button shrink-wraps to the
+   56px circle; on hover its max-width opens and the button width follows, which is
+   what animates the pill (see .cp-fab width). Same wash the mark is painted with,
+   14/20 at 600 like every other pressable word in the system. It never shows while
+   the panel is open: the hover rule is guarded on the closed state, since open the
+   mark is a minus and "Ask Cogent" would be a lie. Nor in the moment after it has
+   been pressed to minimize, which is what `data-quiet` holds back. */
+.cp-fab-label {
+  max-width: 0;
+  margin-left: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    max-width var(--duration-moderate) var(--ease-spring),
+    margin-left var(--duration-moderate) var(--ease-spring),
+    opacity var(--duration-normal) var(--ease-enter);
+}
+
+.cp-fab:hover:not([aria-expanded="true"]):not([data-quiet]) .cp-fab-label {
+  max-width: 160px;
+  margin-left: var(--space-2);
+  opacity: 1;
+}
+
 /* Not full bleed. The knocked-out cut has margins built into its tile, but they
-   are square margins: at 60px the corners of that tile land outside the circle
+   are square margins: at 56px the corners of that tile land outside the circle
    and the round crop eats them, leaving the mark pressed against the edge at
-   about three quarters of the circle. 40px draws it at 30px, half the circle,
-   which puts a ring of ground back around it. */
+   about three quarters of the circle. 40px draws the glyph inside those margins
+   at about half the circle, which puts a ring of ground back around it. */
 .cp-fab-mark {
   width: 40px;
   height: 40px;
   fill: currentColor;
 }
 
+/* Open, the launcher stays in its corner and its mark crossfades to the minus,
+   so pressing it minimizes the panel (the launcher click calls closeShelf when
+   open). The panel is parked above the launcher, not on top of it (see
+   .chat-shelf bottom in chat-shelf.css). Two put-away controls by the designer's
+   call, this one and the header's minus. The layers turn past each other: the
+   mark rotates and fades out, the minus rotates and fades in, both on the
+   .cp-fab-icon transition above. */
 .cp-fab-icon-close {
   opacity: 0;
   transform: rotate(-90deg) scale(0.6);
@@ -1053,6 +1136,14 @@ body {
 }
 
 /* Unread pip: surfaces the proactive greeting before the shelf is opened. */
+/* Two unread states on one launcher, told apart by the value.
+   "true" is the first-visit attract dot: the member has never opened Cogent, so
+   there is nothing to count and a dot is the whole message. A number is a live
+   agent's message waiting while the panel is closed, and there the count is the
+   point: one line or four changes whether a member reopens now or later. It is
+   the same split the page already draws in its header, where the bell shows a dot
+   on a phone and a count on a desktop.
+   The ring is what makes either read on the launcher's blue gradient. */
 .cp-fab[data-unread="true"]::after {
   content: "";
   position: absolute;
@@ -1060,9 +1151,45 @@ body {
   right: 4px;
   width: 12px;
   height: 12px;
+  box-sizing: border-box;
   border: 2px solid var(--surface-raised);
   border-radius: var(--radius-full);
   background: var(--error-accent);
+}
+
+/* The counting form. Vallejo's `.badge-count` and `.badge-count-error` do the
+   work; this rule carries only what the launcher changes, which is three things.
+   **A circle, not a pill.** The system draws it `min-width: 18` with
+   `--space-1-5` each side so it can widen into a line of text, which is right on
+   a bell and wrong on a round button, where an oval reads as a circle that
+   failed. 18 square takes the component's own height as a diameter. Two digits
+   still fit, since mono at 12px is 7.2px a character; three would want a "9+"
+   rather than a wider badge, because the shape is the thing being kept.
+   **A ring**, which the system's badge has no need of and this one does: it is
+   what separates the badge from the blue gradient under it. Same 2px the
+   launcher's own dot state uses.
+   **A position**, which Vallejo says nothing about, the launcher being the host
+   page's component rather than the system's. Anchored so the centre lands on the
+   circle's edge, which is where a badge on a round button belongs: proud of it and
+   clear of the artwork.
+   The 18px is the whole badge, ring included, because the reset at the top of this
+   file is border-box and covers pseudo-elements too. Take the offsets from a
+   measurement of the rendered box and not from the parts: two passes at this
+   arithmetic got it wrong in opposite directions, once by forgetting the ring and
+   once by counting it twice. */
+.cp-fab-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--surface-raised);
+  border-radius: var(--radius-full);
+}
+
+.cp-fab-badge[hidden] {
+  display: none;
 }
 
 /* --- Layout down-shifts ----------------------------------------------------
@@ -1256,7 +1383,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .cp-fab,
-  .cp-fab-icon {
+  .cp-fab-icon,
+  .cp-fab-label {
     transition: none;
   }
 }
